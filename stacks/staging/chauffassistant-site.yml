@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/chauffassistant-site:build-46417433664-1
+    image: 172.16.0.3:5000/chauffassistant-site:build-46439822315-1
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
