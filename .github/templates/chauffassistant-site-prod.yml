@@ -2,6 +2,7 @@ services:
   app:
     image: 172.16.0.3:5000/chauffassistant-site:__VERSION__
     environment:
+      SITE_INDEXABLE: "true"
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
       HOSTNAME: "0.0.0.0"
