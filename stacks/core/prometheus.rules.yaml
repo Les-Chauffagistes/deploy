@@ -300,20 +300,34 @@ groups:
           description: "Le cluster Patroni {{ $labels.scope }} n'a plus de primaire depuis 1 minute : les écritures échouent."
 
       - alert: PatroniNoReplica
-        expr: sum by (scope) (patroni_replica) < 1
+        # Aucun replica ne streame depuis le primaire. patroni_replica ne suffit
+        # pas : il reste à 1 sur un nœud dont Postgres redémarre en boucle (ancien
+        # primaire divergé après une bascule, pg_rewind impossible) — la prod est
+        # restée 3,5 jours sans HA en novembre sans que cette alerte ne sonne.
+        # Agrégé par scope (sans instance = IP de tâche, qui change à chaque
+        # remplacement de tâche) et lissé par max_over_time pour ne pas repartir
+        # de zéro à chaque trou de scrape.
+        expr: |
+          max by (scope) (patroni_primary == 1)
+            unless on (scope)
+          max by (scope) (max_over_time(patroni_postgres_streaming[5m]) == 1)
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "Plus de replica Postgres : {{ $labels.scope }}"
-          description: "Le cluster Patroni {{ $labels.scope }} n'a plus de replica depuis 10 minutes : la perte du nœud primaire ne serait plus rattrapée."
+          summary: "Aucun replica Postgres ne suit le primaire : {{ $labels.scope }}"
+          description: "Aucun replica de {{ $labels.scope }} ne streame depuis le primaire depuis 10 minutes : la perte du nœud primaire ne serait plus rattrapée. Si les logs du replica montrent « is not a child of this server's history », il a divergé et ne se rattrapera pas seul : reinit (POST /reinitialize sur son API REST)."
 
       - alert: PatroniReplicationLag
-        # Position WAL du primaire moins position rejouée par chaque replica.
+        # Position WAL du primaire moins position rejouée par chaque replica qui
+        # streame (un replica arrêté relève de PatroniNoReplica, pas d'un retard).
+        # Agrégé par (scope, name) : avec le label instance (IP de tâche), chaque
+        # remplacement de tâche résolvait l'alerte et en ouvrait une nouvelle
+        # 10 min plus tard.
         expr: |
           max by (scope) (patroni_xlog_location)
             - on (scope) group_right()
-          (patroni_xlog_replayed_location and on (scope, name) (patroni_replica == 1))
+          max by (scope, name) (patroni_xlog_replayed_location and (patroni_postgres_streaming == 1))
             > 64 * 1024 * 1024
         for: 10m
         labels:
