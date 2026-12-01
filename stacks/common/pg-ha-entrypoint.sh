@@ -22,6 +22,21 @@ printf '[default]\ns3 =\n    addressing_style = path\n' > "$AWS_CONFIG_FILE"
 # install et non cp : la copie précédente est en lecture seule.
 install -m 0600 /etc/patroni/patroni.yml /home/postgres/postgres.yml
 
+# restore_command (relecture du WAL archivé dans Garage) dans
+# postgresql.base.conf, que le postgresql.conf généré par Patroni inclut.
+# Pas dans patroni.yml : Patroni ne l'y écrit que sur un replica, or c'est
+# l'ancien primaire qui en a besoin, quand pg_rewind (--restore-target-wal)
+# cherche un segment de WAL déjà recyclé localement. Sur un replica, il sert
+# aussi à rattraper depuis l'archive si le streaming est interrompu.
+# Le fichier n'existe qu'après l'initdb ou la copie depuis le primaire (qui
+# emporte la ligne) : la ligne est posée au démarrage suivant.
+base_conf=/home/postgres/pgdata/data/postgresql.base.conf
+if [ -f "$base_conf" ]; then
+  sed -i '/^[[:space:]]*restore_command[[:space:]]*=/d' "$base_conf"
+  # shellcheck disable=SC2016  # variables développées par le shell de Postgres
+  printf '%s\n' 'restore_command = '\''barman-cloud-wal-restore --endpoint-url "$BARMAN_ENDPOINT" "$BARMAN_DEST" "$BARMAN_SERVER" %f %p'\''' >> "$base_conf"
+fi
+
 barman() {
   local cmd=$1; shift
   "barman-cloud-$cmd" --endpoint-url "$BARMAN_ENDPOINT" "$@"

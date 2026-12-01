@@ -47,6 +47,15 @@ postgresql:
     unix_socket_directories: /var/run/postgresql
     # Logs sur stderr pour qu'ils arrivent dans Loki.
     logging_collector: "off"
+    # WAL gardé localement au-delà du dernier checkpoint. Après une bascule,
+    # l'ancien primaire doit faire un pg_rewind, qui relit son WAL jusqu'au
+    # dernier checkpoint commun avec le nouveau primaire : sans marge, le
+    # checkpoint qui se termine pendant la démotion peut avoir recyclé ces
+    # segments (pg_rewind: could not find previous WAL record). Ici, pas dans
+    # bootstrap.dcs : la section dcs n'est lue qu'à la création du cluster.
+    # restore_command, l'autre filet (relire le WAL depuis Garage), est posé
+    # par pg-ha-entrypoint.sh.
+    wal_keep_size: 1GB
 
 tags:
   nofailover: false

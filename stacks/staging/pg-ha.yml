@@ -14,9 +14,6 @@
 x-db: &db
   image: timescale/timescaledb-ha:pg17@sha256:9665079bcf1403aa1751f4139acbb5dae6b458c7653dfd357acd4e7ae0973192
   entrypoint: ["/pg-ha/entrypoint.sh"]
-  networks:
-    - chauffagistes-net   # etcd et Garage
-    - pg
   secrets:
     - source: postgres_staging_password
       target: superuser_password
@@ -29,10 +26,10 @@ x-db: &db
     - source: pg_ha_staging_s3_secret_key
       target: s3_secret_key
   configs:
-    - source: pg_ha_staging_entrypoint_v2
+    - source: pg_ha_staging_entrypoint_v3
       target: /pg-ha/entrypoint.sh
       mode: 0555
-    - source: pg_ha_staging_patroni_v2
+    - source: pg_ha_staging_patroni_v3
       target: /etc/patroni/patroni.yml
   # /liveness et non /health : /health échoue tant que Postgres ne tourne pas,
   # donc aussi pendant la copie initiale d'un replica. Swarm tuerait alors la
@@ -45,6 +42,11 @@ x-db: &db
     start_period: 120s
   stop_grace_period: 60s
 
+# Patroni (réplication, pg_rewind, API REST) se joint via les alias dbN-pg,
+# qui n'existent que sur le réseau pg. Le nom du service (pg-ha-<env>_dbN)
+# résout aussi vers son VIP sur chauffagistes-net (overlay chiffré IPsec),
+# dont le lien entre les deux nœuds workload a déjà cassé 38 h d'affilée
+# (db2 ne pouvait plus joindre db1, pg_rewind impossible).
 x-db-env: &db-env
   PATRONI_SCOPE: pg-ha-staging
   PATRONI_ETCD3_HOSTS: etcd-dcs-staging_dcs1:2379,etcd-dcs-staging_dcs2:2379,etcd-dcs-staging_dcs3:2379
@@ -76,8 +78,12 @@ services:
     environment:
       <<: *db-env
       PATRONI_NAME: db1
-      PATRONI_RESTAPI_CONNECT_ADDRESS: pg-ha-staging_db1:8008
-      PATRONI_POSTGRESQL_CONNECT_ADDRESS: pg-ha-staging_db1:5432
+      PATRONI_RESTAPI_CONNECT_ADDRESS: db1-pg:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: db1-pg:5432
+    networks:
+      chauffagistes-net:   # etcd et Garage
+      pg:
+        aliases: [db1-pg]
     volumes:
       - db1-data:/home/postgres
     deploy:
@@ -92,8 +98,12 @@ services:
     environment:
       <<: *db-env
       PATRONI_NAME: db2
-      PATRONI_RESTAPI_CONNECT_ADDRESS: pg-ha-staging_db2:8008
-      PATRONI_POSTGRESQL_CONNECT_ADDRESS: pg-ha-staging_db2:5432
+      PATRONI_RESTAPI_CONNECT_ADDRESS: db2-pg:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: db2-pg:5432
+    networks:
+      chauffagistes-net:   # etcd et Garage
+      pg:
+        aliases: [db2-pg]
     volumes:
       - db2-data:/home/postgres
     deploy:
@@ -134,9 +144,9 @@ services:
 
 configs:
   # Configs Swarm immuables : incrémenter _vN à chaque changement de fichier.
-  pg_ha_staging_entrypoint_v2:
+  pg_ha_staging_entrypoint_v3:
     file: ../common/pg-ha-entrypoint.sh
-  pg_ha_staging_patroni_v2:
+  pg_ha_staging_patroni_v3:
     file: ../common/pg-ha-patroni.yaml
   pg_ha_staging_haproxy_v2:
     file: ../common/pg-ha-haproxy.cfg
