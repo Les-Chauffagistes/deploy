@@ -37,6 +37,10 @@ scrape_configs:
         action: keep
       - source_labels: [__meta_dockerswarm_node_hostname]
         target_label: node
+      # instance = nom du nœud plutôt que l'IP overlay de la tâche, qui change à
+      # chaque remplacement et faisait résoudre puis redéclencher les alertes.
+      - source_labels: [__meta_dockerswarm_node_hostname]
+        target_label: instance
       # Label de nœud Swarm `bitcoind=true` : les alertes bitcoind filtrent dessus
       # plutôt que sur le hostname, pour survivre à un renommage de machine.
       - source_labels: [__meta_dockerswarm_node_label_bitcoind]
@@ -60,6 +64,10 @@ scrape_configs:
         action: keep
       - source_labels: [__meta_dockerswarm_node_hostname]
         target_label: node
+      # instance = nom du nœud plutôt que l'IP overlay de la tâche, qui change à
+      # chaque remplacement et faisait résoudre puis redéclencher les alertes.
+      - source_labels: [__meta_dockerswarm_node_hostname]
+        target_label: instance
       - source_labels: [__address__]
         regex: '([^:]+):.*'
         target_label: __address__

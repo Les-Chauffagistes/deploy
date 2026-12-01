@@ -161,6 +161,7 @@ groups:
           node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"}
             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"} < 0.15
         for: 10m
+        keep_firing_for: 10m
         labels:
           severity: warning
         annotations:
@@ -172,6 +173,7 @@ groups:
           node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"}
             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"} < 0.05
         for: 5m
+        keep_firing_for: 10m
         labels:
           severity: critical
         annotations:
@@ -191,6 +193,7 @@ groups:
               / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"} < 0.4
           )
         for: 30m
+        keep_firing_for: 10m
         labels:
           severity: warning
         annotations:
@@ -202,6 +205,7 @@ groups:
           node_filesystem_files_free{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"}
             / node_filesystem_files{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat",mountpoint!~"/mnt/bitcoin|/boot/efi"} < 0.1
         for: 10m
+        keep_firing_for: 10m
         labels:
           severity: warning
         annotations:
@@ -212,6 +216,7 @@ groups:
         expr: |
           node_filesystem_readonly{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.*|vfat|iso9660",mountpoint!~"/mnt/bitcoin|/boot/efi"} == 1
         for: 5m
+        keep_firing_for: 10m
         labels:
           severity: critical
         annotations:
