@@ -174,6 +174,18 @@ est en HTTP sur le réseau interne.
 - **Mise à jour simultanée** : un `docker stack deploy` qui modifie `db1` **et** `db2` (ex. un fichier de
   `stacks/common/`) les redémarre en même temps → coupure complète le
   temps du redémarrage. En prod, passer ces changements hors des heures actives.
+- **Retour de l'ancien primaire** : la réplication est asynchrone, donc après une bascule l'ancien
+  primaire a divergé et doit faire un `pg_rewind`. Il lui faut joindre le nouveau primaire et
+  relire son WAL jusqu'au dernier checkpoint commun : d'où `wal_keep_size` (patroni.yaml) et le
+  `restore_command` barman-cloud posé dans `postgresql.base.conf` par l'entrypoint (Patroni n'écrit
+  `restore_command` que sur un replica). Sinon : `pg_rewind: could not find previous WAL record`,
+  puis `requested timeline N is not a child of this server's history` en boucle ; réparer par un
+  reinit (`POST /reinitialize` sur l'API REST du nœud, copie complète).
+- **Adresses Patroni** : `db1-pg` / `db2-pg`, des alias qui n'existent que sur le réseau `pg-<env>`.
+  Le nom `pg-ha-<env>_dbN` résout aussi vers le VIP de `chauffagistes-net` (overlay chiffré IPsec),
+  dont le lien entre les deux nœuds workload a déjà cassé pendant 38 h.
+- **`bootstrap.dcs`** n'est lu qu'à la création du cluster : un paramètre Postgres ajouté là n'atteint
+  pas un cluster existant. Le mettre dans `postgresql.parameters` (local).
 - **Fichiers annexes** : la CI déploie chaque `stacks/<env>/*.yml` comme un stack. Les fichiers de
   config d'un stack doivent donc être en `.yaml`, `.cfg`, `.sh`...
 - **botocore** (barman-cloud) rejette les hôtes contenant `_` : d'où l'alias réseau `garage` pour
