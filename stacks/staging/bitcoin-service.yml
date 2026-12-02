@@ -15,8 +15,8 @@ services:
     secrets:
       - bitcoin_service_staging_rpc_password
     networks:
-      - chauffagistes-net
-      - traefik-public
+      - chauffagistes-net-v2
+      - traefik-public-v2
     deploy:
       replicas: 1
       placement:
@@ -48,7 +48,7 @@ secrets:
     external: true
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true

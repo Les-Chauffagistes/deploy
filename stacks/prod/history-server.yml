@@ -19,9 +19,9 @@ services:
       - source: pool_api_prod_api_key
         target: pool_api_key
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-prod
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-prod-v2
     deploy:
       placement:
         constraints:
@@ -47,11 +47,11 @@ services:
         - "traefik.http.services.history-server.loadbalancer.server.port=8050"
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-prod:
+  pg-prod-v2:
     external: true
 
 secrets:

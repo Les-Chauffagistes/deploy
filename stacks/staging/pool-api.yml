@@ -19,10 +19,10 @@ services:
       - source: history_server_staging_db_password
         target: history_db_password
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-staging
-      - redis-staging
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-staging-v2
+      - redis-staging-v2
     deploy:
       replicas: 1
       placement:
@@ -58,11 +58,11 @@ secrets:
     external: true
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-staging:
+  pg-staging-v2:
     external: true
-  redis-staging:
+  redis-staging-v2:
     external: true

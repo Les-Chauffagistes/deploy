@@ -16,8 +16,8 @@ services:
       - source: auth_prod_jwt_secret
         target: jwt_secret
     networks:
-      - chauffagistes-net
-      - pg-prod
+      - chauffagistes-net-v2
+      - pg-prod-v2
     deploy:
       replicas: 1
       placement:
@@ -38,9 +38,9 @@ services:
           memory: 256M
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  pg-prod:
+  pg-prod-v2:
     external: true
 
 secrets:

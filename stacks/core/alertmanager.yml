@@ -10,7 +10,7 @@ services:
     volumes:
       - alertmanager-data:/alertmanager
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -39,7 +39,7 @@ services:
     command:
       - "-webhook.url=${DISCORD_WEBHOOK_URL}"
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -65,5 +65,5 @@ volumes:
   alertmanager-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

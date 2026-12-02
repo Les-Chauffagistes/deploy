@@ -23,7 +23,7 @@ services:
       # 7j) mais générant un gros pic de "final error sending batch".
       - promtail-positions:/positions
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       mode: global
       resources:
@@ -45,5 +45,5 @@ volumes:
   promtail-positions:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

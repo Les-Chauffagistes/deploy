@@ -14,8 +14,8 @@ services:
       - source: MY_SERVICE_staging_api_key
         target: api_key
     networks:
-      - chauffagistes-net
-      - traefik-public
+      - chauffagistes-net-v2
+      - traefik-public-v2
     deploy:
       replicas: 1
       update_config:
@@ -40,9 +40,9 @@ services:
         - "traefik.http.services.MY-SERVICE-staging.loadbalancer.server.port=3000"
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
 
 secrets:

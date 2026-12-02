@@ -25,9 +25,9 @@ services:
       - source: contenders_prod_turnstile_secret_key
         target: turnstile_secret_key
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-prod
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-prod-v2
     deploy:
       replicas: 1
       placement:
@@ -54,11 +54,11 @@ services:
         - "traefik.http.services.contenders.loadbalancer.server.port=3000"
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-prod:
+  pg-prod-v2:
     external: true
 
 secrets:

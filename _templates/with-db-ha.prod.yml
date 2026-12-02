@@ -18,7 +18,7 @@
 x-patroni-common: &patroni-common
   image: timescale/timescaledb-ha:pg17
   networks:
-    - chauffagistes-net              # uniquement pour joindre etcd-dcs-prod
+    - chauffagistes-net-v2              # uniquement pour joindre etcd-dcs-prod
     - MY-SERVICE-prod-internal
   secrets:
     - source: MY_SERVICE_prod_db_password
@@ -66,7 +66,7 @@ services:
       - source: MY_SERVICE_prod_api_key
         target: api_key
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
       - MY-SERVICE-prod-internal
     deploy:
       replicas: 1
@@ -211,7 +211,7 @@ volumes:
   MY-SERVICE-prod-db2-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
   MY-SERVICE-prod-internal:
     driver: overlay

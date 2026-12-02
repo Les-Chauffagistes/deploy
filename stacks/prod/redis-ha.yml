@@ -145,14 +145,14 @@ services:
           cpus: "0.25"
           memory: 64M
 
-  # Métriques du master du moment (via HAProxy). Sur chauffagistes-net pour être
+  # Métriques du master du moment (via HAProxy). Sur chauffagistes-net-v2 pour être
   # joignable par Prometheus.
   exporter:
     image: oliver006/redis_exporter:v1.67.0-alpine
     command: ["--redis.addr=redis://haproxy:6379"]
     networks:
       - redis
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       restart_policy:
@@ -174,9 +174,8 @@ configs:
     file: ../common/redis-ha-haproxy.cfg
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
   redis:
-    name: redis-prod
-    driver: overlay
-    internal: true
+    name: redis-prod-v2
+    external: true

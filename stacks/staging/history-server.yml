@@ -17,9 +17,9 @@ services:
       - history_server_staging_db_password
       - pool_api_staging_api_key
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-staging
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-staging-v2
     deploy:
       placement:
         constraints:
@@ -52,9 +52,9 @@ secrets:
     external: true
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-staging:
+  pg-staging-v2:
     external: true
