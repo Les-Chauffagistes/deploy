@@ -16,7 +16,7 @@ services:
       # offsets et rejoueraient les fichiers de l'autre à chaque cycle.
       - promtail-host-positions:/positions
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       # Pas `global` : les binds ci-dessus n'existent que sur le nœud bitcoind,
       # et Swarm rejette une tâche dont le bind source est absent.
@@ -43,5 +43,5 @@ volumes:
   promtail-host-positions:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

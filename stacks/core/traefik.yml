@@ -16,10 +16,10 @@ services:
       - "--tracing.serviceName=traefik"
       - "--tracing.sampleRate=1.0"
       - "--tracing.otlp.http.endpoint=http://tempo:4318/v1/traces"
-      # Swarm provider — réseau traefik-public pour joindre les services
+      # Swarm provider — réseau traefik-public-v2 pour joindre les services
       - "--providers.swarm=true"
       - "--providers.swarm.exposedbydefault=false"
-      - "--providers.swarm.network=traefik-public"
+      - "--providers.swarm.network=traefik-public-v2"
       # Provider fichier pour la prod standalone existante
       - "--providers.file.directory=/dynamic"
       - "--providers.file.watch=true"
@@ -64,8 +64,8 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - traefik-letsencrypt:/letsencrypt
     networks:
-      - traefik-public
-      - chauffagistes-net
+      - traefik-public-v2
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -87,7 +87,7 @@ volumes:
   traefik-letsencrypt:
 
 networks:
-  traefik-public:
+  traefik-public-v2:
     external: true
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

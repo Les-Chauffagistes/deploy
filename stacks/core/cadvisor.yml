@@ -11,7 +11,7 @@ services:
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       mode: global
       # Par défaut Swarm met à jour une tâche à la fois : sur 6 nœuds, le rollout
@@ -35,5 +35,5 @@ services:
         condition: on-failure
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

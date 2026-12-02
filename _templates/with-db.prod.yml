@@ -15,7 +15,7 @@ services:
       - source: MY_SERVICE_prod_api_key
         target: api_key
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
       - MY-SERVICE-prod-internal
     deploy:
       replicas: 1
@@ -69,7 +69,7 @@ volumes:
   MY-SERVICE-prod-db-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
   MY-SERVICE-prod-internal:
     driver: overlay

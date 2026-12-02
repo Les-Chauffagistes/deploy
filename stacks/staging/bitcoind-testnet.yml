@@ -1,7 +1,7 @@
 # Nœud Bitcoin Core de TEST (testnet4) du staging : sert à bitcoin-payment-staging (paiements de recette).
 # Le nœud mainnet du staging/prod (192.168.1.204, systemd) reste réservé aux données de chaîne.
 # Élagué : un wallet watch-only neuf n'a pas d'historique à rescanner. RPC joignable seulement sur
-# chauffagistes-net, derrière le mot de passe ; aucun port publié (connexions P2P sortantes seulement).
+# chauffagistes-net-v2, derrière le mot de passe ; aucun port publié (connexions P2P sortantes seulement).
 #
 # Secret à créer sur le manager :
 #   openssl rand -hex 24 | tr -d '\n' | docker secret create bitcoind_testnet_staging_rpc_password -
@@ -23,7 +23,7 @@ services:
     volumes:
       - bitcoind-testnet-staging-data:/home/bitcoin/.bitcoin
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     stop_grace_period: 60s   # laisse bitcoind vider son cache proprement
     deploy:
       replicas: 1
@@ -44,7 +44,7 @@ volumes:
   bitcoind-testnet-staging-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
 
 secrets:

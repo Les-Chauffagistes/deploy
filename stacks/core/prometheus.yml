@@ -20,7 +20,7 @@ services:
       # cluster-wide), disponible uniquement sur un nœud manager.
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -37,18 +37,18 @@ services:
 configs:
   prometheus_conf:
     file: ./prometheus.config.yaml
-    name: prometheus_conf_v5
+    name: prometheus_conf_v7
   prometheus_rules:
     file: ./prometheus.rules.yaml
     # Les Docker configs sont immuables (contenu figé après création) : dès
     # que prometheus.rules.yaml change, il faut bumper ce nom pour que Swarm
     # crée un nouvel objet plutôt que d'essayer (et échouer) à mettre à jour
     # le contenu de l'ancien.
-    name: prometheus_rules_v18
+    name: prometheus_rules_v19
 
 volumes:
   prometheus-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

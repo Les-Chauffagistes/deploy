@@ -25,7 +25,7 @@ services:
       - source: bitcoin_service_prod_rpc_password
         target: bitcoin_service_rpc_password
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       mode: global
       placement:
@@ -55,5 +55,5 @@ secrets:
     external: true
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

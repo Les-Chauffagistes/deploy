@@ -3,14 +3,14 @@
 # _templates/with-db-ha.staging.yml). 3 membres, un par nœud physique, pour
 # garder le quorum si un nœud tombe.
 #
-# Sur chauffagistes-net pour être joignable depuis les autres stacks :
-# exception assumée à "la db n'est jamais sur chauffagistes-net", etcd ne
+# Sur chauffagistes-net-v2 pour être joignable depuis les autres stacks :
+# exception assumée à "la db n'est jamais sur chauffagistes-net-v2", etcd ne
 # stocke aucune donnée métier.
 
 x-etcd-common: &etcd-common
   image: gcr.io/etcd-development/etcd:v3.6.6
   networks:
-    - chauffagistes-net
+    - chauffagistes-net-v2
   # Pas de healthcheck : Swarm ne publie une tâche dans son DNS qu'une fois
   # healthy, or etcd n'est healthy qu'avec un quorum, qui exige que les pairs
   # se résolvent en DNS. Un healthcheck bloque donc le bootstrap (voir
@@ -85,7 +85,7 @@ services:
           - node.labels.chauffagistes.host == itrider
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
 
 volumes:

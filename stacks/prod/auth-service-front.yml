@@ -8,8 +8,8 @@ services:
       BASE_URL: https://auth.chauffagistes-btc.fr
       HOSTNAME: "0.0.0.0"
     networks:
-      - chauffagistes-net
-      - traefik-public
+      - chauffagistes-net-v2
+      - traefik-public-v2
     deploy:
       replicas: 1
       placement:
@@ -36,7 +36,7 @@ services:
         - "traefik.http.services.auth-service-front.loadbalancer.server.port=3000"
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true

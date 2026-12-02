@@ -13,8 +13,8 @@ services:
     read_only: true
     stop_grace_period: 15s
     networks:
-      - traefik-public
-      - chauffagistes-net
+      - traefik-public-v2
+      - chauffagistes-net-v2
     healthcheck:
       test: ["CMD", "/cloud", "-healthcheck"]
       interval: 30s
@@ -51,9 +51,9 @@ services:
         - "traefik.http.services.chauffassistant-backend-staging.loadbalancer.server.port=8080"
 
 networks:
-  traefik-public:
+  traefik-public-v2:
     external: true
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
 
 volumes:

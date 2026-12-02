@@ -19,9 +19,9 @@ services:
       - source: auth_prod_jwt_secret
         target: jwt_secret
     networks:
-      - traefik-public
-      - chauffagistes-net
-      - pg-prod
+      - traefik-public-v2
+      - chauffagistes-net-v2
+      - pg-prod-v2
     deploy:
       replicas: 1
       placement:
@@ -48,11 +48,11 @@ services:
         - "traefik.http.services.auth.loadbalancer.server.port=8080"
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-prod:
+  pg-prod-v2:
     external: true
 
 secrets:

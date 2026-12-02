@@ -22,9 +22,9 @@ services:
         target: /srv/ckpool/logs
         read_only: true
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-staging
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-staging-v2
     deploy:
       mode: global
       placement:
@@ -54,9 +54,9 @@ secrets:
     external: true
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  pg-staging:
+  pg-staging-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true

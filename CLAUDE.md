@@ -19,9 +19,9 @@ Dépôt d'orchestration Docker Swarm de l'organisation Les Chauffagistes. Il ne 
 
 ### Réseaux
 
-- **`traefik-public`** (externe) — réseau sur lequel Traefik route le trafic. Tout service exposé via Traefik **doit** y être attaché.
-- **`chauffagistes-net`** (externe) — communication inter-services (DNS Swarm entre stacks).
-- **`<service>-<env>-internal`** (overlay interne) — réseau isolé pour la communication app ↔ db au sein d'un même stack. La db n'est jamais sur `chauffagistes-net`, sauf les nœuds Patroni du cluster HA partagé, qui doivent y être pour joindre etcd et Garage — voir [Haute disponibilité Postgres](#haute-disponibilité-postgres-patroni--etcd).
+- **`traefik-public-v2`** (externe) — réseau sur lequel Traefik route le trafic. Tout service exposé via Traefik **doit** y être attaché.
+- **`chauffagistes-net-v2`** (externe) — communication inter-services (DNS Swarm entre stacks).
+- **`<service>-<env>-internal`** (overlay interne) — réseau isolé pour la communication app ↔ db au sein d'un même stack. La db n'est jamais sur `chauffagistes-net-v2`, sauf les nœuds Patroni du cluster HA partagé, qui doivent y être pour joindre etcd et Garage — voir [Haute disponibilité Postgres](#haute-disponibilité-postgres-patroni--etcd).
 - **`pg-<env>`** (overlay interne, créé par le stack `pg-ha-<env>`) — accès des applis au cluster Postgres HA via `pg-ha-<env>_haproxy`.
 
 ## Organisation des stacks
@@ -75,7 +75,7 @@ Deux cas distincts selon que les services sont dans le même stack ou non :
 DB_HOST: db
 ```
 
-**Inter-stack** (via `chauffagistes-net`, vers un service d'un autre stack) → format `<stack>_<service>` :
+**Inter-stack** (via `chauffagistes-net-v2`, vers un service d'un autre stack) → format `<stack>_<service>` :
 ```
 # App de auth-service-back depuis un autre stack
 AUTH_SERVICE_URL: auth-service-back-staging_app:8080/auth
@@ -182,7 +182,7 @@ est en HTTP sur le réseau interne.
   puis `requested timeline N is not a child of this server's history` en boucle ; réparer par un
   reinit (`POST /reinitialize` sur l'API REST du nœud, copie complète).
 - **Adresses Patroni** : `db1-pg` / `db2-pg`, des alias qui n'existent que sur le réseau `pg-<env>`.
-  Le nom `pg-ha-<env>_dbN` résout aussi vers le VIP de `chauffagistes-net` (overlay chiffré IPsec),
+  Le nom `pg-ha-<env>_dbN` résout aussi vers le VIP de `chauffagistes-net-v2` (overlay chiffré IPsec),
   dont le lien entre les deux nœuds workload a déjà cassé pendant 38 h.
 - **`bootstrap.dcs`** n'est lu qu'à la création du cluster : un paramètre Postgres ajouté là n'atteint
   pas un cluster existant. Le mettre dans `postgresql.parameters` (local).
@@ -265,7 +265,7 @@ deux formats en parallèle le temps que tous les services migrent (voir commenta
 ## Traefik
 
 - Tourne exclusivement sur le nœud `ingress` (VPS)
-- Route uniquement vers les services sur `traefik-public` (`--providers.swarm.network=traefik-public`)
+- Route uniquement vers les services sur `traefik-public-v2` (`--providers.swarm.network=traefik-public-v2`)
 - Les labels Traefik se mettent dans `deploy.labels` (pas dans `labels` racine) pour être lus par Swarm
 - TLS via Let's Encrypt (resolver `letsencrypt`, challenge HTTP)
 - Toutes les requêtes HTTP sont redirigées vers HTTPS automatiquement
