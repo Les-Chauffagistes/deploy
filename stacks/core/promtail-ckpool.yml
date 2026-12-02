@@ -19,7 +19,7 @@ services:
       - /srv/ckpool/logs:/var/log/ckpool:ro
       - promtail-ckpool-positions:/positions
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       mode: global
       placement:
@@ -42,5 +42,5 @@ volumes:
   promtail-ckpool-positions:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

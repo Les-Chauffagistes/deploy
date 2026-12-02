@@ -19,10 +19,10 @@ services:
       - source: history_server_prod_db_password
         target: history_db_password
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-prod
-      - redis-prod
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-prod-v2
+      - redis-prod-v2
     deploy:
       replicas: 1
       placement:
@@ -57,11 +57,11 @@ secrets:
     external: true
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-prod:
+  pg-prod-v2:
     external: true
-  redis-prod:
+  redis-prod-v2:
     external: true

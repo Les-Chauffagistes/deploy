@@ -16,8 +16,8 @@ services:
       - source: coins_staging_jwt_secret
         target: jwt_secret
     networks:
-      - chauffagistes-net
-      - pg-staging
+      - chauffagistes-net-v2
+      - pg-staging-v2
     deploy:
       replicas: 1
       placement:
@@ -39,9 +39,9 @@ services:
           memory: 256M
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  pg-staging:
+  pg-staging-v2:
     external: true
 
 secrets:

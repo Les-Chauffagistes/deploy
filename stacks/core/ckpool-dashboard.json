@@ -68,7 +68,7 @@
       "id": 4,
       "type": "stat",
       "title": "RPC bitcoind joignable",
-      "description": "Via bitcoind-exporter (stacks/core/bitcoind-exporter.yml), qui interroge le même RPC bitcoind (192.168.1.204:8332) que ckpool, depuis un autre nœud du réseau chauffagistes-net. Un scrape en échec indique que le RPC n'est joignable depuis le LAN — la même chose que rencontrerait ckpool.",
+      "description": "Via bitcoind-exporter (stacks/core/bitcoind-exporter.yml), qui interroge le même RPC bitcoind (192.168.1.204:8332) que ckpool, depuis un autre nœud du réseau chauffagistes-net-v2. Un scrape en échec indique que le RPC n'est joignable depuis le LAN — la même chose que rencontrerait ckpool.",
       "gridPos": { "h": 4, "w": 8, "x": 16, "y": 1 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [

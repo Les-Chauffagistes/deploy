@@ -9,7 +9,7 @@ services:
       - source: bitbot_staging_token
         target: token
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -31,7 +31,7 @@ services:
           memory: 256M
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
 
 secrets:

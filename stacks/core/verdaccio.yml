@@ -7,7 +7,7 @@ services:
     volumes:
       - verdaccio-storage:/verdaccio/storage
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -28,5 +28,5 @@ volumes:
   verdaccio-storage:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true

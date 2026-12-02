@@ -2,7 +2,7 @@
 # 2 nœuds Patroni (db1 sur hugo, db2 sur itrider), DCS = etcd-dcs-prod,
 # HAProxy devant (un par nœud) qui route toujours vers le primaire.
 #
-# - Applis : rejoindre le réseau externe `pg-prod`, DB_HOST=pg-ha-prod_haproxy.
+# - Applis : rejoindre le réseau externe `pg-prod-v2`, DB_HOST=pg-ha-prod_haproxy.
 # - DataGrip : port 5450 sur hugo ou itrider (utilisateur postgres).
 # - Sauvegardes : barman-cloud vers Garage (bucket pg-prod) : WAL en continu
 #   + sauvegarde complète quotidienne (voir pg-ha-entrypoint.sh).
@@ -44,7 +44,7 @@ x-db: &db
 
 # Patroni (réplication, pg_rewind, API REST) se joint via les alias dbN-pg,
 # qui n'existent que sur le réseau pg. Le nom du service (pg-ha-<env>_dbN)
-# résout aussi vers son VIP sur chauffagistes-net (overlay chiffré IPsec),
+# résout aussi vers son VIP sur chauffagistes-net-v2 (overlay chiffré IPsec),
 # dont le lien entre les deux nœuds workload a déjà cassé 38 h d'affilée
 # (db2 ne pouvait plus joindre db1, pg_rewind impossible).
 x-db-env: &db-env
@@ -81,7 +81,7 @@ services:
       PATRONI_RESTAPI_CONNECT_ADDRESS: db1-pg:8008
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: db1-pg:5432
     networks:
-      chauffagistes-net:   # etcd et Garage
+      chauffagistes-net-v2:   # etcd et Garage
       pg:
         aliases: [db1-pg]
     volumes:
@@ -101,7 +101,7 @@ services:
       PATRONI_RESTAPI_CONNECT_ADDRESS: db2-pg:8008
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: db2-pg:5432
     networks:
-      chauffagistes-net:   # etcd et Garage
+      chauffagistes-net-v2:   # etcd et Garage
       pg:
         aliases: [db2-pg]
     volumes:
@@ -158,14 +158,14 @@ volumes:
   db2-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
   pg:
-    name: pg-prod
-    driver: overlay
-    internal: true
+    name: pg-prod-v2
+    external: true
   expose:
-    driver: overlay
+    name: pg-ha-prod_expose-v2
+    external: true
 
 secrets:
   postgres_prod_password:

@@ -15,8 +15,8 @@ services:
       - source: MY_SERVICE_staging_api_key
         target: api_key
     networks:
-      - chauffagistes-net
-      - traefik-public
+      - chauffagistes-net-v2
+      - traefik-public-v2
       - MY-SERVICE-staging-internal
     deploy:
       replicas: 1
@@ -76,9 +76,9 @@ volumes:
   MY-SERVICE-staging-db-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
   MY-SERVICE-staging-internal:
     driver: overlay

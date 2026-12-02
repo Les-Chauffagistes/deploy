@@ -25,9 +25,9 @@ services:
       - source: bitcoin_service_staging_api_token
         target: payment_service_token
     networks:
-      - chauffagistes-net
-      - traefik-public
-      - pg-staging
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-staging-v2
     # Le port d'écoute est 3000 (PORT, défaut de l'entrypoint). L'image n'embarque ni curl ni wget.
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
@@ -62,11 +62,11 @@ services:
         - "traefik.http.services.miner-shop-staging.loadbalancer.server.port=3000"
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
-  traefik-public:
+  traefik-public-v2:
     external: true
-  pg-staging:
+  pg-staging-v2:
     external: true
 
 secrets:

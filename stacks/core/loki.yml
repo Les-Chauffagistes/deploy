@@ -10,7 +10,7 @@ services:
     volumes:
       - loki-data:/loki
     networks:
-      - chauffagistes-net
+      - chauffagistes-net-v2
     deploy:
       replicas: 1
       placement:
@@ -37,5 +37,5 @@ volumes:
   loki-data:
 
 networks:
-  chauffagistes-net:
+  chauffagistes-net-v2:
     external: true
