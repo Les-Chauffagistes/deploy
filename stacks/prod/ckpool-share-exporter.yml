@@ -37,8 +37,8 @@ services:
         failure_action: rollback
       resources:
         limits:
-          cpus: "0.5"
-          memory: 128M
+          cpus: "1"
+          memory: 256M
       restart_policy:
         condition: any
         delay: 5s
