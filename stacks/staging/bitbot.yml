@@ -5,7 +5,9 @@ services:
       SUPPORT_CATEGORY_ID: 1568297348050714705
       ENVIRONMENT: production
       BITCOIN_API_URL: https://bitcoin.staging.chauffagistes-btc.fr
-
+      DB_HOST: pg-ha-staging_haproxy
+      DB_USER: bitbot
+      DB_NAME: bitbot
     secrets:
       - source: bitbot_staging_token
         target: token
