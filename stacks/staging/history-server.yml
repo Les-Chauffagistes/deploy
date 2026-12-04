@@ -5,6 +5,9 @@ services:
       - DB_HOST=pg-ha-staging_haproxy
       - DB_USER=history_server
       - DB_NAME=history_server
+      - SERVER_PORT=8050
+      # PORT : lu par les images history-server antérieures à l'harmonisation (SERVER_PORT).
+      # À retirer une fois l'image bumpée vers une version qui lit SERVER_PORT.
       - PORT=8050
       - GATHER_STATS=true
       - STATS_URL=https://api.staging.chauffagistes-btc.fr

@@ -1,15 +1,26 @@
 services:
   app:
-    image: 172.16.0.3:5000/bitbot:sha-2b322ad
+    image: 172.16.0.3:5000/bitbot:sha-d5699b6
     environment:
       SUPPORT_CATEGORY_ID: 1568297348050714705
       ENVIRONMENT: production
       BITCOIN_API_URL: https://bitcoin.staging.chauffagistes-btc.fr
+      DB_HOST: pg-ha-staging_haproxy
+      DB_USER: bitbot
+      DB_NAME: bitbot
+      CHAUFFAGISTES_ROLE_ID: 1356186777307840582
+      BEST_DIFF_CHANNEL_ID: 1578363741215531109
+      FIRE_FAN_EMOJI: <:fire_fan:1578373764876472430>
     secrets:
       - source: bitbot_staging_token
         target: token
+      - source: bitbot_staging_api_key
+        target: api_key
+      - source: bitbot_staging_db_password
+        target: db_password
     networks:
       - chauffagistes-net-v2
+      - pg-staging-v2
     deploy:
       replicas: 1
       placement:
@@ -33,7 +44,13 @@ services:
 networks:
   chauffagistes-net-v2:
     external: true
+  pg-staging-v2:
+    external: true
 
 secrets:
   bitbot_staging_token:
+    external: true
+  bitbot_staging_api_key:
+    external: true
+  bitbot_staging_db_password:
     external: true
