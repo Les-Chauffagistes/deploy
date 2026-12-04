@@ -1,0 +1,73 @@
+name: Reusable — Node tests
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: "Version Node"
+        required: false
+        type: string
+        default: "22"
+    secrets:
+      REGISTRY_USER:
+        required: true
+      VERDACCIO_PASSWORD:
+        required: true
+
+jobs:
+  test:
+    name: Node test suite
+    runs-on: [self-hosted, worker]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      # Même mécanique que build.yml : Verdaccio (@chauffagistes/*) exige un
+      # token de session échangé contre user/password à chaque run.
+      - name: Get verdaccio auth token
+        id: verdaccio-auth
+        run: |
+          TOKEN=$(curl -s -u "${{ secrets.REGISTRY_USER }}:${{ secrets.VERDACCIO_PASSWORD }}" \
+            -X PUT "http://172.16.0.1:4873/-/user/org.couchdb.user:${{ secrets.REGISTRY_USER }}" \
+            -H 'Content-Type: application/json' \
+            -d "{\"name\":\"${{ secrets.REGISTRY_USER }}\",\"password\":\"${{ secrets.VERDACCIO_PASSWORD }}\"}" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['token'])")
+          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ] || [ "$TOKEN" = "undefined" ]; then
+            echo "Échec de l'authentification Verdaccio : pas de token reçu"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Write CI .npmrc
+        run: |
+          cat > "$RUNNER_TEMP/ci.npmrc" <<NPMRC
+          @chauffagistes:registry=http://172.16.0.1:4873/
+          //172.16.0.1:4873/:_authToken=${{ steps.verdaccio-auth.outputs.token }}
+          //172.16.0.1:4873/:always-auth=true
+          NPMRC
+          echo "NPM_CONFIG_USERCONFIG=$RUNNER_TEMP/ci.npmrc" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        if: ${{ hashFiles('**/schema.prisma') != '' }}
+        run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        run: npm run typecheck --if-present
+
+      - name: Run tests
+        run: npm test

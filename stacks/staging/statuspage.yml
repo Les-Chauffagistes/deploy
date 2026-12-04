@@ -1,0 +1,70 @@
+services:
+  app:
+    image: 172.16.0.3:5000/statuspage:sha-8e6b7d9
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      DB_HOST: pg-ha-staging_haproxy
+      DB_USER: statuspage
+      DB_NAME: statuspage
+      REDIS_URL: redis://redis-ha-staging_haproxy:6379
+      # Ids auth-service des admins, séparés par des virgules
+      ADMIN_USER_IDS: ""
+      BASE_URL: https://status.staging.chauffagistes-btc.fr
+      AUTH_URL: https://auth.staging.chauffagistes-btc.fr
+      AUTH_API_URL: https://api.auth.staging.chauffagistes-btc.fr
+    secrets:
+      - source: statuspage_staging_db_password
+        target: db_password
+      - source: uptimerobot_api_key
+        target: uptime_robot_api_key
+      - source: auth_staging_jwt_secret
+        target: jwt_secret
+    networks:
+      - chauffagistes-net-v2
+      - traefik-public-v2
+      - pg-staging-v2
+      - redis-staging-v2
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.workload == true
+      update_config:
+        order: start-first
+        monitor: 60s
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.statuspage-staging.rule=Host(`status.staging.chauffagistes-btc.fr`)"
+        - "traefik.http.routers.statuspage-staging.entrypoints=websecure"
+        - "traefik.http.routers.statuspage-staging.tls.certresolver=letsencrypt"
+        - "traefik.http.services.statuspage-staging.loadbalancer.server.port=3000"
+
+networks:
+  chauffagistes-net-v2:
+    external: true
+  traefik-public-v2:
+    external: true
+  pg-staging-v2:
+    external: true
+  redis-staging-v2:
+    external: true
+
+secrets:
+  statuspage_staging_db_password:
+    external: true
+  uptimerobot_api_key:
+    external: true
+  auth_staging_jwt_secret:
+    external: true
