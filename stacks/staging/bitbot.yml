@@ -17,6 +17,7 @@ services:
         target: db_password
     networks:
       - chauffagistes-net-v2
+      - pg-staging-v2
     deploy:
       replicas: 1
       placement:
@@ -39,6 +40,8 @@ services:
 
 networks:
   chauffagistes-net-v2:
+    external: true
+  pg-staging-v2:
     external: true
 
 secrets:
