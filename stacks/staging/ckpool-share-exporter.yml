@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/ckpool-share-exporter:sha-a17faa9
+    image: 172.16.0.3:5000/ckpool-share-exporter:sha-8f82cdd
     environment:
       DB_NAME: ckpool
       DB_HOST: pg-ha-staging_haproxy
@@ -14,6 +14,8 @@ services:
     secrets:
       - source: ckpool_staging_db_password
         target: db_password
+      - source: bitbot_staging_api_key
+        target: bitbot_api_key
     # group_add est ignoré par `docker stack deploy` ; on passe donc par user
     user: "1000:1000" # UID/GID propriétaire des logs sur debian ; à revoir quand d'autres nœuds ckpool arrivent
     volumes:
@@ -49,14 +51,16 @@ services:
         - "traefik.http.routers.ckpool-share-exporter-staging.tls.certresolver=letsencrypt"
         - "traefik.http.services.ckpool-share-exporter-staging.loadbalancer.server.port=8080"
 
-secrets:
-  ckpool_staging_db_password:
-    external: true
-
 networks:
   chauffagistes-net-v2:
     external: true
   pg-staging-v2:
     external: true
   traefik-public-v2:
+    external: true
+
+secrets:
+  ckpool_staging_db_password:
+    external: true
+  bitbot_staging_api_key:
     external: true
