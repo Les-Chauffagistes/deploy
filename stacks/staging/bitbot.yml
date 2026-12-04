@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/bitbot:sha-64663e3
+    image: 172.16.0.3:5000/bitbot:sha-d5699b6
     environment:
       SUPPORT_CATEGORY_ID: 1568297348050714705
       ENVIRONMENT: production
