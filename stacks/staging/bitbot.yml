@@ -1,13 +1,18 @@
 services:
   app:
-    image: 172.16.0.3:5000/bitbot:sha-2b322ad
+    image: 172.16.0.3:5000/bitbot:sha-c58acdf
     environment:
       SUPPORT_CATEGORY_ID: 1568297348050714705
       ENVIRONMENT: production
       BITCOIN_API_URL: https://bitcoin.staging.chauffagistes-btc.fr
+
     secrets:
       - source: bitbot_staging_token
         target: token
+      - source: bitbot_staging_api_key
+        target: api_key
+      - source: bitbot_staging_db_password
+        target: db_password
     networks:
       - chauffagistes-net-v2
     deploy:
@@ -36,4 +41,8 @@ networks:
 
 secrets:
   bitbot_staging_token:
+    external: true
+  bitbot_staging_api_key:
+    external: true
+  bitbot_staging_db_password:
     external: true
