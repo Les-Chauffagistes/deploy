@@ -5,6 +5,9 @@ services:
       - DB_HOST=pg-ha-prod_haproxy
       - DB_USER=history_server
       - DB_NAME=history_server
+      - SERVER_PORT=8050
+      # PORT : lu par les images history-server antérieures à l'harmonisation (SERVER_PORT).
+      # À retirer une fois l'image bumpée vers une version qui lit SERVER_PORT.
       - PORT=8050
       - GATHER_STATS=true
       - STATS_URL=https://api.chauffagistes-btc.fr
@@ -12,7 +15,7 @@ services:
       sh -c "
       export DB_PASSWORD=$$(cat /run/secrets/history_server_db_password) &&
       export STATS_API_TOKEN=$$(cat /run/secrets/pool_api_key) &&
-      python main.py"
+      exec python main.py"
     secrets:
       - source: history_server_prod_db_password
         target: history_server_db_password
