@@ -8,6 +8,9 @@ services:
       DB_HOST: pg-ha-staging_haproxy
       DB_USER: bitbot
       DB_NAME: bitbot
+      CHAUFFAGISTES_ROLE_ID: 1356186777307840582
+      BEST_DIFF_CHANNEL_ID: 1578363741215531109
+      FIRE_FAN_EMOJI: <:fire_fan:1578373764876472430>
     secrets:
       - source: bitbot_staging_token
         target: token
