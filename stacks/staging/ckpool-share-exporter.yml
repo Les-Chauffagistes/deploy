@@ -8,7 +8,7 @@ services:
       BASE_LOG_DIR: /srv/ckpool/logs
       POOL_INSTANCE_NAME: "{{.Node.Hostname}}"
       BITBOT_API_URL: http://bitbot-staging_app:8085
-      MEMORY_PROFILE: "true"
+      MALLOC_ARENA_MAX: "2"
     command: >
       sh -c "
       export DB_PASSWORD=$$(cat /run/secrets/db_password) &&
