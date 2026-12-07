@@ -9,7 +9,7 @@ services:
       DATABASE_URL_FILE: /run/secrets/database_url
       JWT_SECRET_FILE: /run/secrets/jwt_secret
       PAYMENT_WEBHOOK_SECRET_FILE: /run/secrets/payment_webhook_secret
-      PAYMENT_SERVICE_URL: http://bitcoin-prod_app:8086
+      PAYMENT_SERVICE_URL: http://bitcoin-service-prod_app:8086
       PAYMENT_SERVICE_TOKEN_FILE: /run/secrets/payment_service_token
     secrets:
       - source: miner_shop_prod_database_url
