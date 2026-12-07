@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/miner-shop:1.0.0
+    image: 172.16.0.3:5000/miner-shop:1.0.1
     environment:
       PUBLIC_URL: https://miner-shop.chauffagistes-btc.fr
       AUTH_API_URL: https://api.auth.chauffagistes-btc.fr
