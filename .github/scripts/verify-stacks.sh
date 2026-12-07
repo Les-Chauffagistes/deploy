@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Vérifie que les stacks déployés convergent, en parallèle.
+#
+# Usage: verify-stacks.sh <since_epoch> <stack>[:timeout] ...
+#   since_epoch : heure (epoch) juste avant les `docker stack deploy` de ce run.
+#
+# Un service est OK quand il a ses replicas ET qu'aucun rollout lancé par ce
+# run n'est parti en rollback/pause. Le nombre de replicas atteint sa cible
+# bien avant la fin de la fenêtre update_config.monitor : on attend donc aussi
+# que UpdateStatus sorte de "updating".
+#
+# UpdateStatus n'est remis à jour que par une nouvelle mise à jour : un
+# `stack deploy` qui ne change pas la spec laisse en place le statut d'un
+# rollout précédent, parfois vieux de plusieurs jours. Un statut démarré avant
+# since_epoch n'est donc pas imputé à ce déploiement (simple avertissement).
+#
+# En cas d'échec, affiche les tâches récentes (colonne ERROR) et les logs du
+# service depuis le déploiement.
+set -uo pipefail
+
+SINCE=$1
+shift
+INTERVAL=5
+
+diagnose() {
+  local svc=$1
+  echo "   ── Tâches récentes de $svc :"
+  docker service ps "$svc" --no-trunc \
+    --format 'table {{.Name}}\t{{.Image}}\t{{.Node}}\t{{.DesiredState}}\t{{.CurrentState}}\t{{.Error}}' 2>&1 \
+    | head -8 | sed 's/^/   /'
+  echo "   ── Logs de $svc depuis le déploiement (50 dernières lignes) :"
+  timeout 20 docker service logs --timestamps --no-trunc --since "$SINCE" --tail 50 "$svc" 2>&1 \
+    | tail -50 | sed 's/^/   /'
+}
+
+verify_stack() {
+  local ns=$1 timeout=$2 elapsed=0
+  local -A warned=()
+
+  echo "── Vérification stack: $ns (timeout ${timeout}s)"
+  # Laisse à l'orchestrateur le temps d'enregistrer les mises à jour.
+  sleep "$INTERVAL"
+
+  while :; do
+    local bad="" not_ready="" name replicas status state started
+
+    # `_` absorbe le suffixe "(max N per node)" de max_replicas_per_node.
+    while read -r name replicas _; do
+      [ -z "$name" ] && continue
+      [[ "$name" == *_migrator ]] && continue
+
+      # Pas "!=" : en start-first, l'ancienne tâche tourne encore pendant que
+      # la nouvelle démarre (ex: 2/1), ce n'est pas un échec.
+      [ "${replicas%%/*}" -lt "${replicas##*/}" ] && not_ready="$not_ready $name"
+
+      status=$(docker service inspect "$name" --format \
+        '{{if .UpdateStatus}}{{.UpdateStatus.State}}|{{with .UpdateStatus.StartedAt}}{{.Unix}}{{end}}{{end}}' 2>/dev/null)
+      state=${status%%|*}
+      started=${status#*|}
+
+      if [ -n "$state" ] && [ "${started:-0}" -lt "$SINCE" ]; then
+        if [[ "$state" =~ ^(rollback_started|rollback_completed|paused)$ ]] && [ -z "${warned[$name]:-}" ]; then
+          warned[$name]="⚠️ $name : dernier rollout en état '$state' depuis le $(date -u -d "@$started" '+%F %T UTC'), antérieur à ce déploiement — ignoré"
+        fi
+        state=""
+      fi
+
+      case "$state" in
+        rollback_started|rollback_completed|paused) bad="$bad $name" ;;
+        updating) not_ready="$not_ready $name" ;;
+      esac
+    done < <(docker service ls \
+      --filter "label=com.docker.stack.namespace=$ns" \
+      --format '{{.Name}} {{.Replicas}}')
+
+    if [ -n "$bad" ]; then
+      for name in $bad; do
+        echo "❌ $name : rollout lancé par ce déploiement en échec — $(docker service inspect "$name" --format '{{.UpdateStatus.State}} : {{.UpdateStatus.Message}}' 2>/dev/null)"
+        diagnose "$name"
+      done
+      return 1
+    fi
+
+    if [ -z "$not_ready" ]; then
+      for w in "${warned[@]}"; do echo "$w"; done
+      echo "✅ $ns convergé"
+      return 0
+    fi
+
+    if [ "$elapsed" -ge "$timeout" ]; then
+      echo "❌ Timeout — services non convergés dans $ns :$not_ready"
+      for name in $not_ready; do diagnose "$name"; done
+      return 1
+    fi
+
+    echo "  En attente :$not_ready (${elapsed}/${timeout}s)"
+    sleep "$INTERVAL"
+    elapsed=$((elapsed + INTERVAL))
+  done
+}
+
+# Chaque stack avec update_config paye sa propre fenêtre "monitor" : on vérifie
+# tous les stacks en parallèle, le temps total est le max, pas la somme.
+LOGDIR=$(mktemp -d)
+trap 'rm -rf "$LOGDIR"' EXIT
+names=()
+for arg in "$@"; do
+  ns=${arg%%:*}
+  to=${arg#*:}
+  [ "$to" = "$arg" ] && to=120
+  names+=("$ns")
+  ( verify_stack "$ns" "$to" > "$LOGDIR/$ns.log" 2>&1; echo $? > "$LOGDIR/$ns.exit" ) &
+done
+wait
+
+failed=()
+for ns in "${names[@]}"; do
+  if [ "$(cat "$LOGDIR/$ns.exit")" = "0" ]; then
+    echo "::group::$ns"
+    cat "$LOGDIR/$ns.log"
+    echo "::endgroup::"
+  else
+    failed+=("$ns")
+  fi
+done
+
+# Les échecs à la fin, hors groupe replié : c'est ce qu'on vient lire.
+if [ ${#failed[@]} -gt 0 ]; then
+  for ns in "${failed[@]}"; do
+    echo ""
+    echo "::error title=Stack non convergé::$ns"
+    cat "$LOGDIR/$ns.log"
+  done
+  exit 1
+fi
+
+echo ""
+echo "✅ Tous les stacks sont convergés"

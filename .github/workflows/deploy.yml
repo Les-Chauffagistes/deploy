@@ -15,68 +15,82 @@ on:
         default: false
         type: boolean
 
+concurrency:
+  group: deploy-${{ github.ref == 'refs/heads/main' && 'prod' || 'staging' }}
+  cancel-in-progress: false
+
+env:
+  YQ_VERSION: v4.44.3
+
 jobs:
   # ─────────────────────────────────────────────
-  # Détection des changements du push par dossier
+  # Détection des changements depuis le dernier déploiement réussi de
+  # l'environnement (tag deployed-staging / deployed-prod, posé en fin de job
+  # deploy). Un déploiement en échec ne déplace pas le tag : ses changements
+  # sont repris au run suivant.
   # ─────────────────────────────────────────────
   changes:
     name: Detect changes
     runs-on: [self-hosted, manager]
     outputs:
-      staging: ${{ steps.filter.outputs.staging }}
-      prod:    ${{ steps.filter.outputs.prod }}
-      core:    ${{ steps.filter.outputs.core }}
+      env:   ${{ steps.diff.outputs.env }}
+      core:  ${{ steps.diff.outputs.core }}
+      files: ${{ steps.diff.outputs.files }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
         with:
-          # Compare au commit précédent de la branche poussée, pas à la
-          # branche par défaut. main et develop peuvent être identiques
-          # après une promotion en production.
-          base: ${{ github.ref }}
-          filters: |
-            # stacks/common/** : fichiers de config partagés par les deux
-            # environnements (voir CLAUDE.md), donc les deux redéploient.
-            staging:
-              - 'stacks/staging/**'
-              - 'stacks/common/**'
-            prod:
-              - 'stacks/prod/**'
-              - 'stacks/common/**'
-            core:
-              - 'stacks/core/**'
+          fetch-depth: 0
+
+      - name: Diff depuis le dernier déploiement
+        id: diff
+        run: |
+          ENV=${{ github.ref == 'refs/heads/main' && 'prod' || 'staging' }}
+          TAG="deployed-$ENV"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            BASE=$TAG
+            echo "Base : $TAG ($(git rev-parse --short "$TAG"))"
+          else
+            echo "::warning::Tag $TAG absent : tout est considéré comme modifié"
+            BASE=$(git hash-object -t tree /dev/null)   # arbre vide
+          fi
+
+          # stacks/common/** : fichiers partagés par les deux environnements
+          # (voir CLAUDE.md), select-stacks.sh retrouve les stacks qui les référencent.
+          FILES=$(git diff --name-only "$BASE" HEAD -- "stacks/$ENV" stacks/common | xargs)
+          CORE=false
+          git diff --quiet "$BASE" HEAD -- stacks/core || CORE=true
+
+          echo "env=$ENV"     >> "$GITHUB_OUTPUT"
+          echo "core=$CORE"   >> "$GITHUB_OUTPUT"
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+          echo "core modifié : $CORE"
+          echo "fichiers $ENV modifiés : ${FILES:-aucun}"
 
   # ─────────────────────────────────────────────
   # Guard — vérifie que les images prod sont
   # toutes taguées en semver, jamais en SHA
-  # Sur main si stacks/prod a changé ou lors d'un redéploiement forcé
   # ─────────────────────────────────────────────
   guard-prod-images:
     name: Guard — no SHA in prod
     runs-on: [self-hosted, manager]
     needs: [changes]
     if: |
-      github.ref == 'refs/heads/main' &&
-      (needs.changes.outputs.prod == 'true' || inputs.force_deploy)
+      needs.changes.outputs.env == 'prod' &&
+      (needs.changes.outputs.files != '' || inputs.force_deploy)
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download yq
-        id: yq
+      - name: Install yq
         run: |
-          YQ_PATH="$RUNNER_TEMP/yq"
-          wget -qO "$YQ_PATH" \
-            https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
-          chmod 755 "$YQ_PATH"
-          echo "path=$YQ_PATH" >> "$GITHUB_OUTPUT"
+          wget -qO "$RUNNER_TEMP/yq" \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          chmod 755 "$RUNNER_TEMP/yq"
 
       - name: Vérifier que toutes les images prod sont versionnées
-        env:
-          YQ: ${{ steps.yq.outputs.path }}
         run: |
+          YQ="$RUNNER_TEMP/yq"
           FAILED=0
           for file in stacks/prod/*.yml; do
             while IFS= read -r image; do
@@ -99,24 +113,50 @@ jobs:
   # Deploy
   # ─────────────────────────────────────────────
   deploy:
-    name: Deploy (${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }})
+    name: Deploy (${{ needs.changes.outputs.env == 'prod' && 'production' || 'staging' }})
     runs-on: [self-hosted, manager]
     needs: [changes, guard-prod-images]
     # Déployer si :
     # - guard skippé (pas de changement prod ou branche develop) ou guard passé
-    # - ET au moins un dossier a changé, ou le déclenchement est forcé
+    # - ET quelque chose a changé depuis le dernier déploiement, ou déclenchement forcé
     if: |
       always() &&
       (needs.guard-prod-images.result == 'success' || needs.guard-prod-images.result == 'skipped') &&
-      (inputs.force_deploy || needs.changes.outputs.core == 'true' || needs.changes.outputs.staging == 'true' || needs.changes.outputs.prod == 'true')
-    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+      (inputs.force_deploy || needs.changes.outputs.core == 'true' || needs.changes.outputs.files != '')
+    environment: ${{ needs.changes.outputs.env == 'prod' && 'production' || 'staging' }}
+    permissions:
+      contents: write   # tag deployed-<env>
+    env:
+      ENV: ${{ needs.changes.outputs.env }}
+      FORCE: ${{ inputs.force_deploy == true }}
+      DEPLOY_CORE: ${{ inputs.force_deploy == true || needs.changes.outputs.core == 'true' }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install yq
+        run: |
+          wget -qO "$RUNNER_TEMP/yq" \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          chmod 755 "$RUNNER_TEMP/yq"
+
+      - name: Select stacks
+        id: select
+        env:
+          FILES: ${{ needs.changes.outputs.files }}
+        run: |
+          # shellcheck disable=SC2086 # FILES est une liste séparée par des espaces
+          STACKS=$(.github/scripts/select-stacks.sh "$ENV" $FILES | xargs)
+          echo "stacks=$STACKS" >> "$GITHUB_OUTPUT"
+          # Repère temporel pour la vérification : un statut de rollout plus
+          # ancien n'est pas imputable à ce déploiement (marge pour l'horloge).
+          echo "since=$(( $(date +%s) - 2 ))" >> "$GITHUB_OUTPUT"
+          echo "Core : $DEPLOY_CORE"
+          echo "Stacks $ENV : ${STACKS:-aucun}"
+
       - name: Deploy core stack
-        if: inputs.force_deploy || needs.changes.outputs.core == 'true'
+        if: env.DEPLOY_CORE == 'true'
         env:
           DOMAIN: ${{ vars.DOMAIN }}
           ACME_EMAIL: ${{ vars.ACME_EMAIL }}
@@ -135,181 +175,73 @@ jobs:
       # Prod uniquement : les images sha- du staging n'ont pas à encombrer les
       # nœuds. Non bloquant : un nœud en panne ne doit pas empêcher de déployer.
       - name: Pre-pull prod images on workload nodes
-        if: |
-          github.ref == 'refs/heads/main' &&
-          (inputs.force_deploy || needs.changes.outputs.prod == 'true')
+        if: env.ENV == 'prod' && steps.select.outputs.stacks != ''
         continue-on-error: true
-        run: .github/scripts/prepull-images.sh stacks/prod/*.yml
-
-      - name: Deploy services
-        if: |
-          inputs.force_deploy ||
-          (github.ref == 'refs/heads/develop' && needs.changes.outputs.staging == 'true') ||
-          (github.ref == 'refs/heads/main'    && needs.changes.outputs.prod    == 'true')
-        run: |
-          ENV=${{ github.ref == 'refs/heads/main' && 'prod' || 'staging' }}
-          for file in stacks/${ENV}/*.yml; do
-            stack="$(basename "$file" .yml)-${ENV}"
-            echo "Deploying $stack..."
-            docker stack deploy \
-              -c "$file" \
-              --with-registry-auth \
-              --prune \
-              "$stack"
-          done
-
-      # Images anciennes. Ne supprime jamais une image référencée par une stack file
-      - name: Prune images on workload nodes
-        continue-on-error: true
-        run: .github/scripts/prune-images.sh stacks/prod/*.yml stacks/staging/*.yml
-
-      - name: Verify convergence
-        if: |
-          inputs.force_deploy ||
-          needs.changes.outputs.core == 'true' ||
-          (github.ref == 'refs/heads/develop' && needs.changes.outputs.staging == 'true') ||
-          (github.ref == 'refs/heads/main'    && needs.changes.outputs.prod    == 'true')
         env:
-          FORCE_DEPLOY: ${{ inputs.force_deploy }}
+          STACKS: ${{ steps.select.outputs.stacks }}
         run: |
-          verify_stack() {
-            local NAMESPACE=$1
-            local TIMEOUT=${2:-120}
-            local INTERVAL=5
-            local ELAPSED=0
+          # shellcheck disable=SC2086
+          .github/scripts/prepull-images.sh $STACKS
 
-            echo "── Vérification stack: $NAMESPACE (timeout ${TIMEOUT}s)"
-
-            # Le nombre de replicas atteint sa cible bien avant que Swarm ait fini
-            # de surveiller le rollout (fenêtre update_config.monitor) : un service
-            # peut passer par N/N en pleine phase "updating" puis partir en rollback
-            # juste après si le healthcheck échoue. On n'attend donc pas seulement
-            # les replicas, mais aussi UpdateStatus == completed (ou absent, pour un
-            # premier déploiement) sur les services qui ont un update_config.
-            while [ $ELAPSED -lt $TIMEOUT ]; do
-              local BAD_UPDATE=""
-              local NOT_READY=""
-
-              # `_` absorbe le suffixe "(max N per node)" de max_replicas_per_node.
-              while read -r name replicas _; do
-                [ -z "$name" ] && continue
-                echo "$name" | grep -q "_migrator" && continue
-
-                current=$(echo "$replicas" | cut -d'/' -f1)
-                target=$(echo "$replicas" | cut -d'/' -f2)
-                # Pas "!=" : en order: start-first, l'ancienne tâche tourne encore
-                # pendant que la nouvelle démarre (ex: 2/1), ce n'est pas un échec.
-                [ "$current" -lt "$target" ] && NOT_READY="$NOT_READY $name"
-
-                update_state=$(docker service inspect \
-                  --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}' \
-                  "$name" 2>/dev/null)
-
-                case "$update_state" in
-                  rollback_started|rollback_completed|paused)
-                    message=$(docker service inspect --format '{{.UpdateStatus.Message}}' "$name" 2>/dev/null)
-                    echo "❌ $name : rollout en échec (état: $update_state) — $message"
-                    BAD_UPDATE="$BAD_UPDATE $name"
-                    ;;
-                  updating)
-                    NOT_READY="$NOT_READY $name(update en cours)"
-                    ;;
-                esac
-              done < <(docker service ls \
-                --filter "label=com.docker.stack.namespace=${NAMESPACE}" \
-                --format "{{.Name}} {{.Replicas}}")
-
-              if [ -n "$BAD_UPDATE" ]; then
-                echo "❌ Rollback déclenché par Swarm pour :$BAD_UPDATE"
-                return 1
-              fi
-
-              if [ -z "$NOT_READY" ]; then
-                echo "✅ $NAMESPACE convergé"
-                return 0
-              fi
-
-              echo "  En attente :$NOT_READY ($ELAPSED/${TIMEOUT}s)"
-              sleep $INTERVAL
-              ELAPSED=$((ELAPSED + INTERVAL))
-            done
-
-            echo "❌ Timeout — services non convergés dans $NAMESPACE :"
-            docker stack ps "$NAMESPACE" --no-trunc | grep -v "Running"
-            return 1
-          }
-
-          # Chaque stack avec update_config paye sa propre fenêtre "monitor" en
-          # bloquant (cf. verify_stack). Séquentiellement, un force_deploy qui
-          # touche N stacks paierait N × monitor. On lance donc une vérification
-          # par stack en arrière-plan et on les attend toutes en parallèle : le
-          # temps total devient le max des monitors, pas leur somme.
-          LOGDIR=$(mktemp -d)
-
-          run_verify() {
-            local namespace=$1
-            local timeout=$2
-            local rc=0
-            verify_stack "$namespace" "$timeout" > "$LOGDIR/$namespace.log" 2>&1 || rc=$?
-            echo "$rc" > "$LOGDIR/$namespace.exit"
-          }
-
-          PIDS=()
-          NAMES=()
-          ENV=${{ github.ref == 'refs/heads/main' && 'prod' || 'staging' }}
-
-          if [[ "$FORCE_DEPLOY" == "true" || "${{ needs.changes.outputs.core }}" == "true" ]]; then
-            run_verify "core" 180 &
-            PIDS+=($!); NAMES+=("core")
-          fi
-
-          if [[ "$FORCE_DEPLOY" == "true" ]] || \
-             [[ "${{ needs.changes.outputs.staging }}" == "true" && "${{ github.ref }}" == "refs/heads/develop" ]] || \
-             [[ "${{ needs.changes.outputs.prod }}"    == "true" && "${{ github.ref }}" == "refs/heads/main" ]]; then
-            for file in stacks/${ENV}/*.yml; do
-              stack="$(basename "$file" .yml)-${ENV}"
-              run_verify "$stack" 120 &
-              PIDS+=($!); NAMES+=("$stack")
-            done
-          fi
-
-          for pid in "${PIDS[@]}"; do
-            wait "$pid" || true
+      # Un stack en échec (secret manquant, config non bumpée...) n'empêche pas
+      # de déployer les suivants ; le step échoue à la fin s'il y en a eu un.
+      - name: Deploy services
+        id: deploy
+        if: steps.select.outputs.stacks != ''
+        env:
+          STACKS: ${{ steps.select.outputs.stacks }}
+        run: |
+          FAILED=()
+          for file in $STACKS; do
+            stack="$(basename "$file" .yml)-${ENV}"
+            echo "::group::Deploying $stack"
+            if ! docker stack deploy -c "$file" --with-registry-auth --prune "$stack"; then
+              FAILED+=("$stack")
+            fi
+            echo "::endgroup::"
           done
-
-          FAILED=0
-          for name in "${NAMES[@]}"; do
-            echo "════ $name ════"
-            cat "$LOGDIR/$name.log"
-            [ "$(cat "$LOGDIR/$name.exit")" != "0" ] && FAILED=1
-          done
-
-          if [ $FAILED -eq 1 ]; then
-            echo ""
-            echo "❌ Un ou plusieurs stacks n'ont pas convergé"
-            docker service ls
+          if [ ${#FAILED[@]} -gt 0 ]; then
+            for s in "${FAILED[@]}"; do echo "::error title=docker stack deploy en échec::$s"; done
             exit 1
           fi
 
-          echo ""
-          echo "✅ Tous les stacks sont convergés"
-          docker service ls
+      # Vérifie aussi les stacks dont le deploy a échoué : un deploy peut
+      # échouer à mi-chemin après avoir mis à jour une partie des services.
+      - name: Verify convergence
+        if: |
+          !cancelled() &&
+          (env.DEPLOY_CORE == 'true' || steps.select.outputs.stacks != '')
+        env:
+          STACKS: ${{ steps.select.outputs.stacks }}
+          SINCE: ${{ steps.select.outputs.since }}
+        run: |
+          ARGS=()
+          [ "$DEPLOY_CORE" = "true" ] && ARGS+=("core:180")
+          for file in $STACKS; do
+            ARGS+=("$(basename "$file" .yml)-${ENV}:120")
+          done
+          .github/scripts/verify-stacks.sh "$SINCE" "${ARGS[@]}"
+
+      # Après la vérification : pendant la fenêtre monitor, l'image précédente
+      # doit rester sur les nœuds pour un éventuel rollback.
+      # Ne supprime jamais une image référencée par une stack file.
+      - name: Prune images on workload nodes
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: .github/scripts/prune-images.sh stacks/prod/*.yml stacks/staging/*.yml
+
+      - name: Mark deployed commit
+        run: |
+          git tag -f "deployed-$ENV" "$GITHUB_SHA"
+          git push -f origin "refs/tags/deployed-$ENV"
 
       - name: Tag deployed commits
-        if: |
-          inputs.force_deploy ||
-          (github.ref == 'refs/heads/develop' && needs.changes.outputs.staging == 'true') ||
-          (github.ref == 'refs/heads/main'    && needs.changes.outputs.prod    == 'true')
+        if: steps.select.outputs.stacks != ''
         env:
           ORG_PAT: ${{ secrets.ORG_PAT }}
         run: |
           YQ="$RUNNER_TEMP/yq"
-          wget -qO "$YQ" \
-            https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
-          chmod 755 "$YQ"
-
-          ENV=${{ github.ref == 'refs/heads/main' && 'prod' || 'staging' }}
-          GIT_TAG=${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+          GIT_TAG=${{ needs.changes.outputs.env == 'prod' && 'production' || 'staging' }}
           ORG="les-chauffagistes"
           API="https://api.github.com"
 

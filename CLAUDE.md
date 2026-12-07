@@ -115,13 +115,25 @@ secrets:
 
 ### `deploy.yml` — déploiement automatique
 
-Déclenché sur push `develop` (staging) et `main` (prod). Étapes :
+Déclenché sur push `develop` (staging) et `main` (prod). Un seul run à la fois par environnement
+(`concurrency`). Étapes :
 
-1. **Guard** (prod uniquement) — vérifie qu'aucune image dans `stacks/prod/` ne porte un tag `sha-` ou `branch-`
-2. **Deploy core** — `docker stack deploy` de tous les fichiers `stacks/core/*.yml` sous le nom `core`
-3. **Pre-pull** (prod uniquement) — `.github/scripts/prepull-images.sh` fait télécharger les images du registry privé référencées dans `stacks/prod/` sur tous les nœuds `workload == true` (un service Swarm `global` par image, pas `global-job` : Swarm recrée en boucle les tâches d'un job terminé), pour qu'un nœud puisse reprendre les services d'un autre même si le registry est injoignable. Non bloquant
-4. **Deploy services** — itère sur `stacks/<env>/*.yml`, nom du stack = `<fichier>-<env>`
-5. **Verify convergence** — attend que tous les services atteignent leur nombre de replicas cible (timeout 120s, 180s pour core)
+1. **Détection** — diff depuis le dernier déploiement réussi de l'environnement (tag git
+   `deployed-staging` / `deployed-prod`, déplacé en fin de run réussi). Un run en échec ne bouge
+   pas le tag : ses changements sont repris au suivant. Tag absent → tout est redéployé.
+2. **Guard** (prod uniquement) — vérifie qu'aucune image dans `stacks/prod/` ne porte un tag `sha-` ou `branch-`
+3. **Sélection** (`.github/scripts/select-stacks.sh`) — seuls les stacks modifiés sont déployés : un
+   stack file modifié, ou un stack qui référence un fichier de config modifié (`file: ./x`,
+   `file: ../common/x`). `workflow_dispatch` avec `force_deploy` redéploie tout l'environnement.
+4. **Deploy core** — si `stacks/core/` a changé : `docker stack deploy` de tous les fichiers `stacks/core/*.yml` sous le nom `core`
+5. **Pre-pull** (prod uniquement) — `.github/scripts/prepull-images.sh` fait télécharger les images des stacks sélectionnés sur tous les nœuds `workload == true` (un service Swarm `global` par image, pas `global-job` : Swarm recrée en boucle les tâches d'un job terminé), pour qu'un nœud puisse reprendre les services d'un autre même si le registry est injoignable. Non bloquant
+6. **Deploy services** — nom du stack = `<fichier>-<env>`. Un stack en échec n'empêche pas de déployer les suivants
+7. **Verify convergence** (`.github/scripts/verify-stacks.sh`) — attend les replicas cibles et la fin
+   des rollouts (timeout 120s, 180s pour core). Un `UpdateStatus` démarré avant ce run (rollback
+   d'un déploiement précédent, que Swarm garde tant qu'aucune mise à jour ne le remplace) n'est
+   qu'un avertissement. En cas d'échec, affiche `docker service ps` (colonne ERROR) et les logs
+   du service depuis le déploiement.
+8. **Prune** des anciennes images, après la vérification (l'image N-1 doit rester dispo pendant le rollout)
 
 ## Ajouter un nouveau service
 
