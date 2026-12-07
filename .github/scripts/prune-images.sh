@@ -29,7 +29,8 @@ if docker service create --detach --quiet --name "$name" --mode global \
       keep='$keep_list'
       docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep '^${REGISTRY//./\\.}/' |
       while read -r ref id; do
-        grep -qxF \"\$ref\" <<<\"\$keep\" && continue   # référencé actuellement -> on garde
+        # pas de <<< : busybox sh (image docker:*-cli) ne le connaît pas
+        printf '%s\n' \"\$keep\" | grep -qxF \"\$ref\" && continue   # référencé actuellement -> on garde
         docker rmi \"\$id\" 2>&1 || true                # échoue silencieusement si un conteneur l'utilise encore
       done
       docker image prune -f   # <none>/dangling uniquement, toujours sûr
