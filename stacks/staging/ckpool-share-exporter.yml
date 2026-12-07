@@ -10,6 +10,7 @@ services:
       BITBOT_API_URL: http://bitbot-staging_app:8085
       MALLOC_ARENA_MAX: "2"
       MEMORY_NATIVE_LOG: "true"
+      MALLOC_TRIM_EXPERIMENT: "true"
     command: >
       sh -c "
       export DB_PASSWORD=$$(cat /run/secrets/db_password) &&
