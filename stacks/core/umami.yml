@@ -36,7 +36,7 @@ services:
       resources:
         limits:
           cpus: "0.5"
-          memory: 256M
+          memory: 512M
       labels:
         - "traefik.enable=true"
         - "traefik.http.routers.umami.rule=Host(`umami.${DOMAIN}`)"
