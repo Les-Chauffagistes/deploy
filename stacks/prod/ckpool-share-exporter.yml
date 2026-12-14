@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/ckpool-share-exporter:0.1.0
+    image: 172.16.0.3:5000/ckpool-share-exporter:1.0.0
     environment:
       DB_NAME: ckpool
       DB_HOST: pg-ha-prod_haproxy
