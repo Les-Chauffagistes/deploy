@@ -7,6 +7,8 @@ services:
       DB_USER: ckpool
       BASE_LOG_DIR: /srv/ckpool/logs
       POOL_INSTANCE_NAME: "{{.Node.Hostname}}"
+      MALLOC_ARENA_MAX: "2"
+      MALLOC_MMAP_THRESHOLD_: "131072"
     command: >
       sh -c "
       export DB_PASSWORD=$$(cat /run/secrets/db_password) &&
