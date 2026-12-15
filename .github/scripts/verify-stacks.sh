@@ -14,6 +14,11 @@
 # rollout précédent, parfois vieux de plusieurs jours. Un statut démarré avant
 # since_epoch n'est donc pas imputé à ce déploiement (simple avertissement).
 #
+# Le timeout passé en argument n'est qu'un plancher : il est relevé à
+# monitor (max des services du stack) + STARTUP_MARGIN, car un rollout dure au
+# moins le démarrage de la tâche (pull d'image, nœuds distants) puis la fenêtre
+# monitor, et ce pour chaque nœud d'un service `global`.
+#
 # En cas d'échec, affiche les tâches récentes (colonne ERROR) et les logs du
 # service depuis le déploiement.
 set -uo pipefail
@@ -21,6 +26,7 @@ set -uo pipefail
 SINCE=$1
 shift
 INTERVAL=5
+STARTUP_MARGIN=120
 
 diagnose() {
   local svc=$1
@@ -40,6 +46,20 @@ verify_stack() {
   echo "── Vérification stack: $ns (timeout ${timeout}s)"
   # Laisse à l'orchestrateur le temps d'enregistrer les mises à jour.
   sleep "$INTERVAL"
+
+  local svc monitor_ns max_monitor=0 needed
+  while read -r svc; do
+    [ -z "$svc" ] && continue
+    monitor_ns=$(docker service inspect "$svc" --format \
+      '{{with .Spec.UpdateConfig}}{{json .Monitor}}{{end}}' 2>/dev/null)
+    [[ "$monitor_ns" =~ ^[0-9]+$ ]] || continue
+    [ $((monitor_ns / 1000000000)) -gt "$max_monitor" ] && max_monitor=$((monitor_ns / 1000000000))
+  done < <(docker service ls --filter "label=com.docker.stack.namespace=$ns" --format '{{.Name}}')
+  needed=$((max_monitor + STARTUP_MARGIN))
+  if [ "$needed" -gt "$timeout" ]; then
+    echo "  Timeout relevé à ${needed}s (monitor ${max_monitor}s + marge ${STARTUP_MARGIN}s)"
+    timeout=$needed
+  fi
 
   while :; do
     local bad="" not_ready="" name replicas status state started
