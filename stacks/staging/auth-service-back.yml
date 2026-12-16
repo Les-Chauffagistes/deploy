@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/auth-service-back:sha-5eb8ad7
+    image: 172.16.0.3:5000/auth-service-back:sha-fcda64d
     environment:
       SERVER_PORT: "8080"
       DISCORD_CLIENT_ID: "1100450456091766907"
