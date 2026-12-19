@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/chauffassistant-site:1.47442430687.3
+    image: 172.16.0.3:5000/chauffassistant-site:1.50547705505.1
     environment:
       SITE_INDEXABLE: "true"
       NODE_ENV: production
