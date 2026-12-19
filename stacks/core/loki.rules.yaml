@@ -25,13 +25,3 @@ groups:
         annotations:
           summary: "Archivage WAL en échec : {{ $labels.swarm_stack }}"
           description: "Postgres n'arrive plus à envoyer ses WAL vers Garage pour {{ $labels.swarm_stack }} : la restauration à un instant donné n'est plus garantie et pg_wal grossit."
-
-      - alert: PgBackupMissingStaging
-        expr: |
-          absent_over_time({swarm_stack="pg-ha-staging"} |= "pg-ha-backup: OK" [26h])
-        for: 2h
-        labels:
-          severity: warning
-        annotations:
-          summary: "Pas de sauvegarde Postgres récente : pg-ha-staging"
-          description: "Aucune sauvegarde complète réussie de pg-ha-staging depuis plus de 26 heures."

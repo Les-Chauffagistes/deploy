@@ -56,6 +56,11 @@ postgresql:
     # restore_command, l'autre filet (relire le WAL depuis Garage), est posé
     # par pg-ha-entrypoint.sh.
     wal_keep_size: 1GB
+    # Ici et pas seulement dans bootstrap.dcs : la section dcs n'est lue qu'à
+    # la création du cluster, alors que les paramètres locaux priment sur le
+    # DCS à chaque démarrage. Sans BARMAN_DEST (staging), la commande réussit
+    # sans rien archiver : Postgres recycle ses WAL normalement.
+    archive_command: '[ -z "$BARMAN_DEST" ] || barman-cloud-wal-archive --gzip --endpoint-url "$BARMAN_ENDPOINT" "$BARMAN_DEST" "$BARMAN_SERVER" %p'
 
 tags:
   nofailover: false

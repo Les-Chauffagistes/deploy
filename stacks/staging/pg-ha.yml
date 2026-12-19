@@ -4,12 +4,11 @@
 #
 # - Applis : rejoindre le réseau externe `pg-staging-v2`, DB_HOST=pg-ha-staging_haproxy.
 # - DataGrip : port 5451 sur hugo ou itrider (utilisateur postgres).
-# - Sauvegardes : barman-cloud vers Garage (bucket pg-staging) : WAL en continu
-#   + sauvegarde complète quotidienne (voir pg-ha-entrypoint.sh).
+# - Pas de sauvegardes : BARMAN_DEST n'est volontairement pas défini (voir
+#   pg-ha-entrypoint.sh), le bucket Garage pg-staging a été supprimé.
 #
 # Secrets : postgres_staging_password (superuser), pg_ha_staging_replication_password,
-# pg_ha_staging_restapi_password, pg_ha_staging_s3_key_id / pg_ha_staging_s3_secret_key
-# (clé Garage pg-staging).
+# pg_ha_staging_restapi_password.
 
 x-db: &db
   image: timescale/timescaledb-ha:pg17@sha256:9665079bcf1403aa1751f4139acbb5dae6b458c7653dfd357acd4e7ae0973192
@@ -21,15 +20,11 @@ x-db: &db
       target: replication_password
     - source: pg_ha_staging_restapi_password
       target: restapi_password
-    - source: pg_ha_staging_s3_key_id
-      target: s3_key_id
-    - source: pg_ha_staging_s3_secret_key
-      target: s3_secret_key
   configs:
-    - source: pg_ha_staging_entrypoint_v3
+    - source: pg_ha_staging_entrypoint_v4
       target: /pg-ha/entrypoint.sh
       mode: 0555
-    - source: pg_ha_staging_patroni_v3
+    - source: pg_ha_staging_patroni_v4
       target: /etc/patroni/patroni.yml
   # /liveness et non /health : /health échoue tant que Postgres ne tourne pas,
   # donc aussi pendant la copie initiale d'un replica. Swarm tuerait alors la
@@ -50,11 +45,6 @@ x-db: &db
 x-db-env: &db-env
   PATRONI_SCOPE: pg-ha-staging
   PATRONI_ETCD3_HOSTS: etcd-dcs-staging_dcs1:2379,etcd-dcs-staging_dcs2:2379,etcd-dcs-staging_dcs3:2379
-  BARMAN_ENDPOINT: http://garage:3900
-  BARMAN_DEST: s3://pg-staging/barman
-  BARMAN_SERVER: pg-ha-staging
-  BACKUP_HOUR_UTC: "2"
-  BACKUP_RETENTION_DAYS: "7"
 
 x-db-deploy: &db-deploy
   replicas: 1
@@ -81,7 +71,7 @@ services:
       PATRONI_RESTAPI_CONNECT_ADDRESS: db1-pg:8008
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: db1-pg:5432
     networks:
-      chauffagistes-net-v2:   # etcd et Garage
+      chauffagistes-net-v2:   # etcd
       pg:
         aliases: [db1-pg]
     volumes:
@@ -101,7 +91,7 @@ services:
       PATRONI_RESTAPI_CONNECT_ADDRESS: db2-pg:8008
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: db2-pg:5432
     networks:
-      chauffagistes-net-v2:   # etcd et Garage
+      chauffagistes-net-v2:   # etcd
       pg:
         aliases: [db2-pg]
     volumes:
@@ -144,9 +134,9 @@ services:
 
 configs:
   # Configs Swarm immuables : incrémenter _vN à chaque changement de fichier.
-  pg_ha_staging_entrypoint_v3:
+  pg_ha_staging_entrypoint_v4:
     file: ../common/pg-ha-entrypoint.sh
-  pg_ha_staging_patroni_v3:
+  pg_ha_staging_patroni_v4:
     file: ../common/pg-ha-patroni.yaml
   pg_ha_staging_haproxy_v2:
     file: ../common/pg-ha-haproxy.cfg
@@ -171,8 +161,4 @@ secrets:
   pg_ha_staging_replication_password:
     external: true
   pg_ha_staging_restapi_password:
-    external: true
-  pg_ha_staging_s3_key_id:
-    external: true
-  pg_ha_staging_s3_secret_key:
     external: true

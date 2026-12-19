@@ -167,8 +167,11 @@ crash brutal du primaire ~40 s (expiration du verrou etcd, `ttl: 30`), perte du 
 
 barman-cloud vers Garage (bucket `pg-<env>`, endpoint `http://garage:3900`) : archivage WAL en
 continu + sauvegarde complète quotidienne lancée par le primaire du moment (`stacks/common/pg-ha-entrypoint.sh`),
-avec rétention. Restauration à un instant donné validée en staging. Alertes Loki `PgBackupFailed`,
-`PgWalArchiveFailed`, `PgBackupMissing*`.
+avec rétention. Restauration à un instant donné validée en staging (avant sa suppression). **Prod
+uniquement** : le staging n'a plus de sauvegardes (économie de ~39 Go sur le VPS backup) ; elles ne sont
+actives que si `BARMAN_DEST` est défini dans l'env du stack (ni boucle de sauvegarde, ni `restore_command`,
+et l'`archive_command` de `pg-ha-patroni.yaml` ne fait rien). Alertes Loki `PgBackupFailed`,
+`PgWalArchiveFailed`.
 
 pgBackRest (aussi présent dans l'image) n'est pas utilisé : il n'accepte que du S3 en HTTPS, Garage
 est en HTTP sur le réseau interne.
@@ -250,7 +253,7 @@ Prometheus le détecte automatiquement au prochain cycle de service discovery, p
 
 - `ContainerRestartLoop` / `ServiceReplicasDown` (Prometheus, cAdvisor + `up`)
 - `ContainerMemoryNearLimit` / `NodeDiskSpaceLow` (Prometheus, node-exporter/cAdvisor)
-- `PgBackupFailed` / `PgWalArchiveFailed` / `PgBackupMissingStaging` (Loki ruler, logs des clusters pg-ha)
+- `PgBackupFailed` / `PgWalArchiveFailed` (Loki ruler, logs des clusters pg-ha)
 
 Pas d'alerte sur le volume de logs WARN/ERROR/CRIT : elle ne remontait que du bruit de bots
 (404 de scan) et les conteneurs unhealthy sont déjà couverts par `ServiceReplicasDown`.
