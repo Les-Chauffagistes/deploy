@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/pool-site:sha-0447f00
+    image: 172.16.0.3:5000/pool-site:sha-ff5bdd2
     environment:
       NODE_ENV: staging
       DB_USER: pool_site

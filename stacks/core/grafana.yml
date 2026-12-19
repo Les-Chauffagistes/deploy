@@ -19,6 +19,10 @@ services:
         target: /etc/grafana/provisioning/dashboards/ckpool.json
       - source: grafana_dashboard_swarm_nodes_v7
         target: /etc/grafana/provisioning/dashboards/swarm-nodes.json
+      - source: grafana_dashboard_logs_staging_v1
+        target: /etc/grafana/provisioning/dashboards/logs-staging.json
+      - source: grafana_dashboard_logs_prod_v1
+        target: /etc/grafana/provisioning/dashboards/logs-prod.json
     secrets:
       - source: core_grafana_admin_password
         target: grafana_admin_password
@@ -64,6 +68,10 @@ configs:
     file: ./ckpool-dashboard.json
   grafana_dashboard_swarm_nodes_v7:
     file: ./swarm-nodes-dashboard.json
+  grafana_dashboard_logs_staging_v1:
+    file: ./logs-staging-dashboard.json
+  grafana_dashboard_logs_prod_v1:
+    file: ./logs-prod-dashboard.json
 
 volumes:
   grafana-data:

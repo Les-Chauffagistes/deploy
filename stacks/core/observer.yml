@@ -16,7 +16,7 @@ services:
       - source: observer_github_token
         target: github_token
     configs:
-      - source: observer_conf_v8
+      - source: observer_conf_v9
         target: /app/observer.config.yml
         mode: 0444
     networks:
@@ -59,10 +59,5 @@ secrets:
     external: true
 
 configs:
-  # Les configs Swarm sont immuables : toute modification du contenu de
-  # observer.config.yaml doit s'accompagner d'un changement de nom ici
-  # ET dans configs: du service observer ci-dessus (sinon "only updates
-  # to Labels are allowed" au déploiement). --prune nettoie l'ancien objet
-  # devenu orphelin.
-  observer_conf_v8:
+  observer_conf_v9:
     file: ./observer.config.yaml

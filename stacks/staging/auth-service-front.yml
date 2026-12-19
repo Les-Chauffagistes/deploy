@@ -1,8 +1,6 @@
-version: "3.8"
-
 services:
   app:
-    image: 172.16.0.3:5000/auth-service-front:sha-c195e4e
+    image: 172.16.0.3:5000/auth-service-front:sha-ddaad30
     environment:
       AUTH_API_URL: https://api.auth.staging.chauffagistes-btc.fr
       BASE_URL: https://auth.staging.chauffagistes-btc.fr
