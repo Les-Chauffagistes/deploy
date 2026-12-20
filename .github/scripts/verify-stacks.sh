@@ -19,8 +19,10 @@
 # moins le démarrage de la tâche (pull d'image, nœuds distants) puis la fenêtre
 # monitor, et ce pour chaque nœud d'un service `global`.
 #
-# En cas d'échec, affiche les tâches récentes (colonne ERROR) et les logs du
-# service depuis le déploiement.
+# En cas d'échec, affiche les tâches récentes (colonne ERROR), les erreurs de tâches observées pendant la
+# vérification et les logs du service depuis le déploiement. Swarm ne garde que 2 tâches par slot
+# (task-history-limit) : la tâche qui a réellement échoué est purgée dès que le rollback démarre et ne figure
+# plus dans `docker service ps`, d'où l'enregistrement des erreurs à chaque tour de boucle.
 set -uo pipefail
 
 SINCE=$1
@@ -28,12 +30,35 @@ shift
 INTERVAL=5
 STARTUP_MARGIN=120
 
+# Erreurs de tâches vues pendant la vérification, par "<service>|<id de tâche>" (propre à chaque sous-shell).
+declare -A TASK_ERRORS=()
+
+capture_task_errors() {
+  local svc=$1 id name image node state err
+  while IFS='|' read -r id name image node state err; do
+    [ -z "$id" ] && continue
+    if [ -n "$err" ] || [[ "$state" == Rejected* || "$state" == Failed* ]]; then
+      TASK_ERRORS["$svc|$id"]="$name ($image) sur $node : $state${err:+ — $err}"
+    fi
+  done < <(docker service ps "$svc" --no-trunc \
+    --format '{{.ID}}|{{.Name}}|{{.Image}}|{{.Node}}|{{.CurrentState}}|{{.Error}}' 2>/dev/null)
+}
+
 diagnose() {
-  local svc=$1
+  local svc=$1 key shown=0
+  capture_task_errors "$svc"
   echo "   ── Tâches récentes de $svc :"
   docker service ps "$svc" --no-trunc \
     --format 'table {{.Name}}\t{{.Image}}\t{{.Node}}\t{{.DesiredState}}\t{{.CurrentState}}\t{{.Error}}' 2>&1 \
     | head -8 | sed 's/^/   /'
+  for key in "${!TASK_ERRORS[@]}"; do
+    [[ "$key" == "$svc|"* ]] || continue
+    if [ "$shown" -eq 0 ]; then
+      echo "   ── Erreurs de tâches observées pendant la vérification (absentes de l'historique Swarm) :"
+      shown=1
+    fi
+    echo "   ${TASK_ERRORS[$key]}"
+  done
   echo "   ── Logs de $svc depuis le déploiement (50 dernières lignes) :"
   timeout 20 docker service logs --timestamps --no-trunc --since "$SINCE" --tail 50 "$svc" 2>&1 \
     | tail -50 | sed 's/^/   /'
@@ -68,6 +93,7 @@ verify_stack() {
     while read -r name replicas _; do
       [ -z "$name" ] && continue
       [[ "$name" == *_migrator ]] && continue
+      capture_task_errors "$name"
 
       # Pas "!=" : en start-first, l'ancienne tâche tourne encore pendant que
       # la nouvelle démarre (ex: 2/1), ce n'est pas un échec.
