@@ -172,6 +172,20 @@ jobs:
             --prune \
             core
 
+      # Les images doivent exister dans le registre avant de déployer. Sans cela, un merge qui arrive avant la
+      # fin de la CI du tag (file d'attente du runner, build en cours) fait répondre « No such image » à chaque
+      # nœud : la tâche n'a jamais de conteneur et la mise à jour part en rollback. Bloquant, volontairement :
+      # un run en échec ne déplace pas le tag deployed-<env>, ses changements sont repris au suivant.
+      - name: Wait for images in the registry
+        if: steps.select.outputs.stacks != ''
+        env:
+          STACKS: ${{ steps.select.outputs.stacks }}
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          # shellcheck disable=SC2086
+          .github/scripts/wait-for-images.sh $STACKS
+
       # Prod uniquement : les images sha- du staging n'ont pas à encombrer les
       # nœuds. Non bloquant : un nœud en panne ne doit pas empêcher de déployer.
       - name: Pre-pull prod images on workload nodes
