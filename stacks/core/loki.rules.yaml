@@ -25,3 +25,24 @@ groups:
         annotations:
           summary: "Archivage WAL en échec : {{ $labels.swarm_stack }}"
           description: "Postgres n'arrive plus à envoyer ses WAL vers Garage pour {{ $labels.swarm_stack }} : la restauration à un instant donné n'est plus garantie et pg_wal grossit."
+
+  # Retard du referee hash-contenders : âge du share en cours de traitement, mesuré par le referee lui-même
+  # (ligne `stream_lag battle=<id> stream=<stream_key> age_s=<n>` toutes les 30 s par flux, voir WebsocketWrapper._observe_lag).
+  # Indépendant de la façon dont les shares sont traités (un à un, par lots, rattrapage).
+  - name: hash-contenders-referee
+    rules:
+      - alert: RefereeStreamLagging
+        expr: |
+          max by (swarm_stack, battle, stream) (
+            min_over_time(
+              {swarm_stack=~"hash-contenders-referee-.+"} |= "stream_lag battle="
+              | regexp `stream_lag battle=(?P<battle>\d+) stream=(?P<stream>\S+) age_s=(?P<age>\d+)`
+              | unwrap age [10m]
+            )
+          ) > 900
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Referee en retard sur la bataille {{ $labels.battle }}, flux {{ $labels.stream }} ({{ $labels.swarm_stack }})"
+          description: "Le referee traite depuis plus de 10 min des shares vieux de plus de 15 min (âge actuel : {{ $value | humanizeDuration }}). La bataille n'est pas en direct : rattrapage d'un backlog, hub pool-api en retard ou traitement trop lent."
