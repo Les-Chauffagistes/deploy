@@ -32,17 +32,23 @@ groups:
   - name: hash-contenders-referee
     rules:
       - alert: RefereeStreamLagging
+        # `env` (prod|staging) est déduit du nom du stack. `swarm_service` est conservé : Alertmanager regroupe par
+        # alertname + swarm_service, et sans lui une alerte de staging et une de prod tombaient dans le même
+        # groupe, ce qui retirait de l'embed Discord ce qui les distingue (annotations et labels « communs »).
         expr: |
-          max by (swarm_stack, battle, stream) (
-            min_over_time(
-              {swarm_stack=~"hash-contenders-referee-.+"} |= "stream_lag battle="
-              | regexp `stream_lag battle=(?P<battle>\d+) stream=(?P<stream>\S+) age_s=(?P<age>\d+)`
-              | unwrap age [10m]
-            )
+          label_replace(
+            max by (swarm_service, swarm_stack, battle, stream) (
+              min_over_time(
+                {swarm_stack=~"hash-contenders-referee-.+"} |= "stream_lag battle="
+                | regexp `stream_lag battle=(?P<battle>\d+) stream=(?P<stream>\S+) age_s=(?P<age>\d+)`
+                | unwrap age [10m]
+              )
+            ),
+            "env", "$1", "swarm_stack", ".*-(prod|staging)"
           ) > 900
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Referee en retard sur la bataille {{ $labels.battle }}, flux {{ $labels.stream }} ({{ $labels.swarm_stack }})"
-          description: "Le referee traite depuis plus de 10 min des shares vieux de plus de 15 min (âge actuel : {{ $value | humanizeDuration }}). La bataille n'est pas en direct : rattrapage d'un backlog, hub pool-api en retard ou traitement trop lent."
+          summary: "[{{ $labels.env | toUpper }}] Referee en retard : bataille {{ $labels.battle }}, flux {{ $labels.stream }}"
+          description: "Environnement : {{ $labels.env | toUpper }} ({{ $labels.swarm_stack }}). Le referee traite depuis plus de 10 min des shares vieux de plus de 15 min (âge actuel : {{ $value | humanizeDuration }}). La bataille n'est pas en direct : rattrapage d'un backlog, hub pool-api en retard ou traitement trop lent."
