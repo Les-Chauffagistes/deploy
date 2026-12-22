@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
           enable-cache: true
-          cache-dependency-glob: "**/requirements.txt"
+          cache-dependency-glob: "**/requirements*.txt"
 
       - name: Ensure Docker access (for Testcontainers)
         run: docker info > /dev/null
@@ -42,6 +42,9 @@ jobs:
         run: |
           uv venv
           uv pip install -r requirements.txt
+          if [ -f requirements-dev.txt ]; then
+            uv pip install -r requirements-dev.txt
+          fi
 
       - name: Generate Prisma client
         if: ${{ hashFiles('**/schema.prisma') != '' }}
