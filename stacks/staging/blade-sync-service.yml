@@ -1,6 +1,10 @@
 services:
   app:
     image: 172.16.0.3:5000/blade-sync-service:sha-0ed62fa
+    environment:
+      DB_USER: blade
+      DB_NAME: blade
+      DB_HOST: pg-ha-staging_haproxy
     secrets:
       - source: blade_staging_db_password
         target: db_password
