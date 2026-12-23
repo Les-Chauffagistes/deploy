@@ -48,8 +48,9 @@ capture_task_errors() {
     if [ -n "$err" ] || [[ "$state" == Rejected* || "$state" == Failed* ]]; then
       [ -n "${TASK_ERRORS["$svc|$id"]:-}" ] && continue
       [ -n "${OLD_TASKS["$svc|$id"]:-}" ] && continue
-      created=$(docker inspect "$id" --format '{{.CreatedAt}}' 2>/dev/null)
-      created=$(date -u -d "$created" +%s 2>/dev/null || echo "$SINCE")
+      # .Unix et pas `date -d` : GNU date rejette le format Go "... +0000 UTC".
+      created=$(docker inspect "$id" --format '{{.CreatedAt.Unix}}' 2>/dev/null)
+      [[ "$created" =~ ^[0-9]+$ ]] || created=$SINCE
       if [ "$created" -lt "$SINCE" ]; then
         OLD_TASKS["$svc|$id"]=1
         continue
