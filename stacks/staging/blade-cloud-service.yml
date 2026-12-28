@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/blade-cloud-service:sha-a3b583d
+    image: 172.16.0.3:5000/blade-cloud-service:sha-46ef470
     environment:
       DB_USER: blade_cloud_service
       DB_NAME: blade_cloud_service
