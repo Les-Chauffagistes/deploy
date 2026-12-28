@@ -2,11 +2,11 @@ services:
   app:
     image: 172.16.0.3:5000/blade-sync-service:sha-0ed62fa
     environment:
-      DB_USER: blade
-      DB_NAME: blade
+      DB_USER: blade_sync_service
+      DB_NAME: blade_sync_service
       DB_HOST: pg-ha-staging_haproxy
     secrets:
-      - source: blade_staging_db_password
+      - source: blade_sync_service_staging_db_password
         target: db_password
       - source: auth_staging_jwt_secret
         target: jwt_secret
@@ -49,7 +49,7 @@ networks:
     external: true
 
 secrets:
-  blade_staging_db_password:
+  blade_sync_service_staging_db_password:
     external: true
   auth_staging_jwt_secret:
     external: true
