@@ -1,14 +1,16 @@
 services:
   app:
-    image: 172.16.0.3:5000/coins-service:sha-5cfe0f9
+    image: 172.16.0.3:5000/coins-service:sha-1c31b34
     environment:
       NODE_ENV: staging
       SERVER_PORT: "8095"
       DB_HOST: pg-ha-staging_haproxy
       DB_USER: coins_service
       DB_NAME: coins_service
-      AUTH_SERVICE_URL: auth-service-back-staging_app:8080/auth
+      AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
     secrets:
+      - source: coins_staging_deletion_token
+        target: deletion_token
       - source: coins_staging_db_password
         target: db_password
       - source: coins_staging_api_key
@@ -45,6 +47,8 @@ networks:
     external: true
 
 secrets:
+  coins_staging_deletion_token:
+    external: true
   coins_staging_db_password:
     external: true
   coins_staging_api_key:

@@ -1,7 +1,8 @@
 services:
   app:
-    image: 172.16.0.3:5000/hash-contenders:sha-a034f51
+    image: 172.16.0.3:5000/hash-contenders:sha-4175997
     environment:
+      AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       HOSTNAME: 0.0.0.0
       API_URL: https://api.contenders.staging.chauffagistes-btc.fr
       WSS_URL: wss://api.contenders.staging.chauffagistes-btc.fr
@@ -16,6 +17,8 @@ services:
       BETS_CURRENCY: hashcoin
       TURNSTILE_SITE_KEY: 0x4AAAAAAEjE68rVZyl_GnoF
     secrets:
+      - source: contenders_staging_deletion_token
+        target: deletion_token
       - source: contenders_staging_db_password
         target: db_password
       - source: contenders_staging_coins_api_key
@@ -63,6 +66,8 @@ networks:
     external: true
 
 secrets:
+  contenders_staging_deletion_token:
+    external: true
   contenders_staging_db_password:
     external: true
   contenders_staging_coins_api_key:

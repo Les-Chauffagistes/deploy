@@ -1,11 +1,14 @@
 services:
   app:
-    image: 172.16.0.3:5000/blade-sync-service:sha-0ed62fa
+    image: 172.16.0.3:5000/blade-sync-service:sha-66d04f1
     environment:
+      AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       DB_USER: blade_sync_service
       DB_NAME: blade_sync_service
       DB_HOST: pg-ha-staging_haproxy
     secrets:
+      - source: blade_sync_service_staging_deletion_token
+        target: deletion_token
       - source: blade_sync_service_staging_db_password
         target: db_password
       - source: auth_staging_jwt_secret
@@ -49,6 +52,8 @@ networks:
     external: true
 
 secrets:
+  blade_sync_service_staging_deletion_token:
+    external: true
   blade_sync_service_staging_db_password:
     external: true
   auth_staging_jwt_secret:

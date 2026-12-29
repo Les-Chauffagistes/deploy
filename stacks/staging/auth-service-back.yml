@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/auth-service-back:sha-51ef2a4
+    image: 172.16.0.3:5000/auth-service-back:sha-a921f97
     environment:
       SERVER_PORT: "8080"
       DISCORD_CLIENT_ID: "1100450456091766907"
@@ -12,6 +12,8 @@ services:
       DOMAIN_NAME: .chauffagistes-btc.fr
       ENVIRONMENT: staging
     secrets:
+      - source: auth_staging_deletion_service_tokens
+        target: deletion_service_tokens
       - source: auth_staging_db_password
         target: db_password
       - source: discord_client_secret_staging
@@ -43,7 +45,7 @@ services:
           memory: 256M
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.auth-staging.rule=Host(`api.auth.staging.chauffagistes-btc.fr`)"
+        - "traefik.http.routers.auth-staging.rule=Host(`api.auth.staging.chauffagistes-btc.fr`) && !PathPrefix(`/internal`)"
         - "traefik.http.routers.auth-staging.entrypoints=websecure"
         - "traefik.http.routers.auth-staging.tls.certresolver=letsencrypt"
         - "traefik.http.services.auth-staging.loadbalancer.server.port=8080"
@@ -57,6 +59,8 @@ networks:
     external: true
 
 secrets:
+  auth_staging_deletion_service_tokens:
+    external: true
   auth_staging_db_password:
     external: true
   auth_staging_discord_client_id:

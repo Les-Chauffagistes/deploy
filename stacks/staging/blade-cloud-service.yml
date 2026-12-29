@@ -1,11 +1,14 @@
 services:
   app:
-    image: 172.16.0.3:5000/blade-cloud-service:sha-46ef470
+    image: 172.16.0.3:5000/blade-cloud-service:sha-2a68c1f
     environment:
+      AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       DB_USER: blade_cloud_service
       DB_NAME: blade_cloud_service
       DB_HOST: pg-ha-staging_haproxy
     secrets:
+      - source: blade_cloud_service_staging_deletion_token
+        target: deletion_token
       - source: blade_cloud_service_staging_db_password
         target: db_password
       - source: auth_staging_jwt_secret
@@ -49,6 +52,8 @@ networks:
     external: true
 
 secrets:
+  blade_cloud_service_staging_deletion_token:
+    external: true
   blade_cloud_service_staging_db_password:
     external: true
   auth_staging_jwt_secret:

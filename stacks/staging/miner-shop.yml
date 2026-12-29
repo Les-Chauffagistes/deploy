@@ -1,7 +1,8 @@
 services:
   app:
-    image: 172.16.0.3:5000/miner-shop:sha-ceb8282
+    image: 172.16.0.3:5000/miner-shop:sha-b28cc58
     environment:
+      AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       PUBLIC_URL: https://miner-shop.staging.chauffagistes-btc.fr
       AUTH_API_URL: https://api.auth.staging.chauffagistes-btc.fr
       AUTH_FRONT_URL: https://auth.staging.chauffagistes-btc.fr
@@ -14,6 +15,8 @@ services:
       PAYMENT_SERVICE_TOKEN_FILE: /run/secrets/payment_service_token
       # Facultatifs (paiement simulé) : PAYMENT_BTC_PRICE_EUR_CENTS, PAYMENT_REFUND_NETWORK_FEE_SATS
     secrets:
+      - source: miner_shop_staging_deletion_token
+        target: deletion_token
       - source: miner_shop_staging_database_url
         target: database_url
       # Même valeur que le JWT_SECRET d'auth-service back : secret déjà existant, partagé
@@ -70,6 +73,8 @@ networks:
     external: true
 
 secrets:
+  miner_shop_staging_deletion_token:
+    external: true
   miner_shop_staging_database_url:
     external: true
   miner_shop_staging_payment_webhook_secret:

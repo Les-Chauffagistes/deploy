@@ -1,7 +1,8 @@
 services:
   app:
-    image: 172.16.0.3:5000/heatboard:sha-db4da29
+    image: 172.16.0.3:5000/heatboard:sha-90e60d1
     environment:
+      AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       NODE_ENV: staging
       HOSTNAME: "0.0.0.0"
       DB_HOST: pg-ha-staging_haproxy
@@ -18,6 +19,8 @@ services:
       AUTH_URL: https://auth.staging.chauffagistes-btc.fr
       AUTH_API_URL: https://api.auth.staging.chauffagistes-btc.fr
     secrets:
+      - source: heatboard_staging_deletion_token
+        target: deletion_token
       - source: heatboard_staging_db_password
         target: heatboard_db_password
       - source: heatboard_staging_pool_token
@@ -67,6 +70,8 @@ networks:
     external: true
 
 secrets:
+  heatboard_staging_deletion_token:
+    external: true
   heatboard_staging_db_password:
     external: true
   heatboard_staging_pool_token:
