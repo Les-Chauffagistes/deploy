@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/coins-service:sha-1c31b34
+    image: 172.16.0.3:5000/coins-service:sha-d1c1fc1
     environment:
       NODE_ENV: staging
       SERVER_PORT: "8095"
