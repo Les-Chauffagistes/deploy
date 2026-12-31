@@ -8,12 +8,16 @@ services:
       SERVER_PORT: 8050
       GATHER_STATS: true
       STATS_URL: https://api.staging.chauffagistes-btc.fr
-    command: >
-      sh -c "
-      export DB_PASSWORD=$$(cat /run/secrets/history_server_staging_db_password) &&
-      export DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:5432/${DB_NAME}" $$
-      export STATS_API_TOKEN=$$(cat /run/secrets/pool_api_staging_api_key) &&
-      exec python main.py"
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        export DB_PASSWORD=$$(cat /run/secrets/history_server_staging_db_password)
+        export STATS_API_TOKEN=$$(cat /run/secrets/pool_api_staging_api_key)
+        DATABASE_URL=$$(python -c 'import os; from urllib.parse import quote as q; e = os.environ; print("postgresql://" + q(e["DB_USER"], safe="") + ":" + q(e["DB_PASSWORD"], safe="") + "@" + e["DB_HOST"] + ":5432/" + q(e["DB_NAME"], safe=""))')
+        export DATABASE_URL
+        exec python main.py
     secrets:
       - history_server_staging_db_password
       - pool_api_staging_api_key
