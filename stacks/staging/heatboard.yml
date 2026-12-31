@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/heatboard:sha-90e60d1
+    image: 172.16.0.3:5000/heatboard:sha-fc253ce
     environment:
       AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       NODE_ENV: staging
