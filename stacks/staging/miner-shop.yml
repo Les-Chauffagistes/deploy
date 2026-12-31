@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/miner-shop:sha-b28cc58
+    image: 172.16.0.3:5000/miner-shop:sha-1599574
     environment:
       AUTH_SERVICE_URL: http://auth-service-back-staging_app:8080
       PUBLIC_URL: https://miner-shop.staging.chauffagistes-btc.fr
