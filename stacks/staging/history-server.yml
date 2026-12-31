@@ -1,6 +1,6 @@
 services:
   app:
-    image: 172.16.0.3:5000/history-server:sha-86bd58d
+    image: 172.16.0.3:5000/history-server:sha-d3c2f1d
     environment:
       - DB_HOST=pg-ha-staging_haproxy
       - DB_USER=history_server
