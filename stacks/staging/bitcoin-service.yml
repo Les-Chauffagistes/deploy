@@ -2,7 +2,7 @@ version: "3.9"
 
 services:
   app:
-    image: 172.16.0.3:5000/bitcoin-service:sha-e9d63cc
+    image: 172.16.0.3:5000/bitcoin-service:sha-45d1ee5
     command: >
       sh -c "
       export BITCOIN_RPC_PASSWORD=$$(cat /run/secrets/bitcoin_service_staging_rpc_password) &&
@@ -12,8 +12,12 @@ services:
       BITCOIN_RPC_HOST: "192.168.1.204"
       BITCOIN_RPC_PORT: "8332"
       BITCOIN_RPC_USER: "bitcoinrpc"
+      BITCOIN_RPC_PASSWORD_FILE: /run/secrets/rpc_password
+      BITCOIN_NETWORK: main
+      PAYMENTS_ENABLED: "false"
     secrets:
-      - bitcoin_service_staging_rpc_password
+      - source: bitcoin_service_staging_rpc_password
+        target: rpc_password
     networks:
       - chauffagistes-net-v2
       - traefik-public-v2
